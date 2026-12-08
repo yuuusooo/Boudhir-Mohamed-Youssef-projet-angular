@@ -24,6 +24,7 @@ services:
       DB_NAME: ${DB_NAME:-fairshare}
       DB_USER: ${DB_USER:-fairshare}
       DB_PASSWORD: ${DB_PASSWORD:-fairshare_demo}
+      JWT_SECRET: ${JWT_SECRET:-dev_fairshare_secret_12345678901234567890}
     ports:
       - "${API_PORT:-5000}:5000"
     depends_on:
