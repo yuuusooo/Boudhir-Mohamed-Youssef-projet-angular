@@ -8,5 +8,7 @@ export const pool = mysql.createPool({
   password: env.db.password,
   database: env.db.database,
   waitForConnections: true,
-  connectionLimit: 10,
+    connectionLimit: 10,
+  // Démonstration : la connexion reste dans le réseau interne Docker (db n'est pas publié)
+  allowPublicKeyRetrieval: true,
 });
