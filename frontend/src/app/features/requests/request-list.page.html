@@ -1,0 +1,36 @@
+<div class="page-header">
+  <h1>Demandes</h1>
+  @if (isStakeholder()) {
+    <a class="btn" routerLink="/demandes/nouvelle">Nouvelle demande</a>
+  }
+</div>
+
+<app-request-filter-bar [status]="store.status()" (statusChange)="store.setStatus($event)" />
+
+@if (store.error(); as message) {
+  <p class="banner" role="alert">{{ message }}</p>
+}
+
+@if (store.loading()) {
+  <p class="muted">Chargement…</p>
+} @else if (store.isEmpty()) {
+  <app-empty-state message="Aucune demande à afficher." />
+} @else {
+  <div class="ledger">
+    @for (request of store.items(); track request.id) {
+      <app-request-card [request]="request" [editable]="canEdit(request)" (remove)="remove($event)" />
+    }
+  </div>
+
+  @if (store.pageCount() > 1) {
+    <nav class="pager" aria-label="Pagination">
+      <button type="button" class="btn btn-secondary" [disabled]="store.page() === 1" (click)="store.setPage(store.page() - 1)">
+        Précédent
+      </button>
+      <span class="muted">Page {{ store.page() }} sur {{ store.pageCount() }}</span>
+      <button type="button" class="btn btn-secondary" [disabled]="store.page() === store.pageCount()" (click)="store.setPage(store.page() + 1)">
+        Suivant
+      </button>
+    </nav>
+  }
+}

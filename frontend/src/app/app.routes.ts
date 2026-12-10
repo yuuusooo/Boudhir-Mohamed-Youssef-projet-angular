@@ -21,7 +21,24 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./core/app-shell').then((m) => m.AppShell),
     children: [
-      { path: 'demandes', loadComponent: placeholder, data: { title: 'Demandes' } },
+      {
+        path: 'demandes',
+        loadComponent: () => import('./features/requests/request-list.page').then((m) => m.RequestListPage),
+      },
+      {
+        path: 'demandes/nouvelle',
+        canActivate: [roleGuard('stakeholder')],
+        loadComponent: () => import('./features/requests/request-form.page').then((m) => m.RequestFormPage),
+      },
+      {
+        path: 'demandes/:id',
+        loadComponent: () => import('./features/requests/request-detail.page').then((m) => m.RequestDetailPage),
+      },
+      {
+        path: 'demandes/:id/modifier',
+        canActivate: [roleGuard('stakeholder')],
+        loadComponent: () => import('./features/requests/request-form.page').then((m) => m.RequestFormPage),
+      },
       { path: 'cycles', loadComponent: placeholder, data: { title: 'Cycles' } },
       { path: 'cycles/nouveau', canActivate: [roleGuard('lead')], loadComponent: placeholder, data: { title: 'Nouveau cycle' } },
     ],

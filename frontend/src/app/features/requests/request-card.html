@@ -1,0 +1,28 @@
+<article class="row">
+  <div class="main">
+    <h2><a [routerLink]="['/demandes', request.id]">{{ request.title }}</a></h2>
+    <p class="meta">
+      <app-status-badge [status]="request.status" />
+      <span>Créée le {{ request.createdAt | date: 'dd/MM/yyyy' }}</span>
+      @if (request.desiredDeadline) {
+        <span>Échéance : {{ request.desiredDeadline | date: 'dd/MM/yyyy' }}</span>
+      }
+    </p>
+  </div>
+
+  @if (editable) {
+    <div class="actions">
+      <a class="btn btn-secondary" [routerLink]="['/demandes', request.id, 'modifier']">Modifier</a>
+      <button type="button" class="btn btn-danger" (click)="remove.emit(request.id)">Supprimer</button>
+    </div>
+  }
+
+  <p class="score">
+    <span>RICE</span>
+    @if (request.score !== null) {
+      <strong class="readout">{{ request.score }}</strong>
+    } @else {
+      <strong class="muted" title="Pas encore estimée">—</strong>
+    }
+  </p>
+</article>
