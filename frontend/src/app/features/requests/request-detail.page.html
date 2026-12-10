@@ -1,0 +1,64 @@
+<a class="back" routerLink="/demandes">← Retour aux demandes</a>
+
+@if (error(); as message) {
+  <p class="banner" role="alert">{{ message }}</p>
+}
+
+@if (request(); as item) {
+  <div class="page-header">
+    <div class="heading">
+      <app-status-badge [status]="item.status" />
+      <h1>{{ item.title }}</h1>
+    </div>
+
+    @if (editable()) {
+      <div class="actions">
+        <button type="button" class="btn btn-danger" (click)="remove()">Supprimer</button>
+        <a class="btn" [routerLink]="['/demandes', item.id, 'modifier']">Modifier</a>
+      </div>
+    }
+  </div>
+
+  <div class="detail">
+    <dl class="sheet story">
+      <dt>Problème</dt>
+      <dd>{{ item.problem }}</dd>
+      <dt>Objectif</dt>
+      <dd>{{ item.goal }}</dd>
+      @if (item.expectedValue) {
+        <dt>Valeur attendue</dt>
+        <dd>{{ item.expectedValue }}</dd>
+      }
+      @if (item.desiredDeadline) {
+        <dt>Justification de l'échéance</dt>
+        <dd>{{ item.deadlineReason }}</dd>
+      }
+    </dl>
+
+    <aside class="sheet" aria-label="Priorisation">
+      <p class="score">
+        <span class="muted">Score RICE</span>
+        @if (item.score !== null) {
+          <strong class="readout">{{ item.score }}</strong>
+        } @else {
+          <strong class="muted">Pas encore estimée</strong>
+        }
+      </p>
+
+      <dl class="facts">
+        <div><dt>Portée</dt><dd>{{ item.reach }}</dd></div>
+        <div><dt>Impact</dt><dd>{{ item.impact }}</dd></div>
+        @if (item.score !== null) {
+          <div><dt>Effort</dt><dd>{{ item.effortDays }} jours-hommes</dd></div>
+          <div><dt>Confiance</dt><dd>{{ item.confidence }} %</dd></div>
+        }
+        @if (item.desiredDeadline) {
+          <div><dt>Échéance souhaitée</dt><dd>{{ item.desiredDeadline | date: 'dd/MM/yyyy' }}</dd></div>
+        }
+        <div><dt>Créée le</dt><dd>{{ item.createdAt | date: 'dd/MM/yyyy' }}</dd></div>
+      </dl>
+    </aside>
+  </div>
+} @else if (!error()) {
+  <p class="muted">Chargement…</p>
+}

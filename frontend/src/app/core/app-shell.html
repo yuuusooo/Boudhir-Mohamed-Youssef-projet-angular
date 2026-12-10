@@ -1,11 +1,14 @@
 <header class="topbar">
-  <a class="brand" routerLink="/demandes">Fair Share</a>
+  <a class="logo" routerLink="/demandes">Fair Share</a>
   <nav aria-label="Navigation principale">
     <a routerLink="/demandes" routerLinkActive="active">Demandes</a>
     <a routerLink="/cycles" routerLinkActive="active">Cycles</a>
   </nav>
   <div class="user">
-    <span>{{ auth.currentUser()?.name }} · {{ roleLabel() }}</span>
+    <span class="identity">
+      <strong>{{ auth.currentUser()?.name }}</strong>
+      <small>{{ roleLabel() }}</small>
+    </span>
     <button type="button" class="btn btn-secondary" (click)="logout()">Déconnexion</button>
   </div>
 </header>

@@ -1,0 +1,86 @@
+<div class="narrow">
+<h1>{{ id ? 'Modifier la demande' : 'Nouvelle demande' }}</h1>
+
+@if (error(); as message) {
+  <p class="banner" role="alert">{{ message }}</p>
+}
+
+@if (loading()) {
+  <p class="muted">Chargement…</p>
+} @else {
+  <form class="sheet" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h2>Le besoin</h2>
+
+    <div class="field">
+      <label for="title">Titre</label>
+      <input id="title" type="text" formControlName="title" />
+      @if (form.controls.title.touched && form.controls.title.invalid) {
+        <p class="field-error">Titre : 3 à 150 caractères</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="problem">Problème</label>
+      <textarea id="problem" rows="3" formControlName="problem"></textarea>
+      @if (form.controls.problem.touched && form.controls.problem.invalid) {
+        <p class="field-error">Problème : 10 caractères minimum</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="goal">Objectif</label>
+      <textarea id="goal" rows="3" formControlName="goal"></textarea>
+      @if (form.controls.goal.touched && form.controls.goal.invalid) {
+        <p class="field-error">Objectif : 10 caractères minimum</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="expectedValue">Valeur attendue (facultatif)</label>
+      <textarea id="expectedValue" rows="2" formControlName="expectedValue"></textarea>
+    </div>
+
+    <h2>Priorisation</h2>
+
+    <div class="pair">
+      <div class="field">
+        <label for="reach">Portée (nombre de personnes concernées)</label>
+        <input id="reach" type="number" min="1" step="1" formControlName="reach" />
+        @if (form.controls.reach.touched && form.controls.reach.invalid) {
+          <p class="field-error">Portée : entier supérieur ou égal à 1</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="impact">Impact (0,25 = minime, 3 = majeur)</label>
+        <select id="impact" formControlName="impact">
+          @for (impact of impacts; track impact) {
+            <option [ngValue]="impact">{{ impact }}</option>
+          }
+        </select>
+      </div>
+
+    </div>
+
+    <div class="field">
+      <label for="desiredDeadline">Échéance souhaitée (facultatif)</label>
+      <input id="desiredDeadline" type="date" formControlName="desiredDeadline" />
+    </div>
+
+    @if (form.controls.desiredDeadline.value) {
+      <div class="field">
+        <label for="deadlineReason">Justification de l'échéance</label>
+        <textarea id="deadlineReason" rows="2" formControlName="deadlineReason"></textarea>
+        @if (form.controls.deadlineReason.touched && form.hasError('deadlineReason')) {
+          <p class="field-error">Justification : 10 caractères minimum quand une échéance est saisie</p>
+        }
+      </div>
+    }
+
+    <div class="actions">
+      <button class="btn" type="submit" [disabled]="submitting()">Enregistrer</button>
+      <a class="btn btn-secondary" routerLink="/demandes">Annuler</a>
+    </div>
+  </form>
+}
+</div>
