@@ -107,6 +107,14 @@ export async function update(id: number, f: RequestFields): Promise<void> {
   );
 }
 
+export async function saveEstimate(id: number, effortDays: number, confidence: number, score: number): Promise<void> {
+  await pool.execute(
+    `UPDATE requests SET effort_days = ?, confidence = ?, score = ?, status = 'estimated', updated_at = CURRENT_TIMESTAMP
+     WHERE id = ?`,
+    [effortDays, confidence, score, id],
+  );
+}
+
 export async function remove(id: number): Promise<void> {
   await pool.execute("DELETE FROM requests WHERE id = ?", [id]);
 }

@@ -5,6 +5,7 @@ import { authorizeRole } from "../middlewares/authorizeRole";
 import { validate } from "../middlewares/validate";
 import { validateIdParam } from "../middlewares/validateId";
 import { validateQuery } from "../middlewares/validateQuery";
+import { estimateSchema } from "../validators/estimate";
 import { requestListQuerySchema, requestSchema } from "../validators/request";
 
 export const requestRouter = Router();
@@ -16,4 +17,5 @@ requestRouter.get("/", validateQuery(requestListQuerySchema), requestController.
 requestRouter.get("/:id", requestController.get);
 requestRouter.post("/", authorizeRole("stakeholder"), validate(requestSchema), requestController.create);
 requestRouter.put("/:id", authorizeRole("stakeholder"), validate(requestSchema), requestController.update);
+requestRouter.patch("/:id/estimate", authorizeRole("lead"), validate(estimateSchema), requestController.estimate);
 requestRouter.delete("/:id", authorizeRole("stakeholder"), requestController.remove);
