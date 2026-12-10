@@ -6,7 +6,7 @@ import type { EstimateInput } from "../validators/estimate";
 import type { AuthPayload } from "./authService";
 import { computeScore } from "./scoreService";
 
-function toRequest(row: RequestRow) {
+export function toRequest(row: RequestRow) {
   return {
     id: row.id,
     requesterId: row.requester_id,

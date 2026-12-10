@@ -15,6 +15,7 @@ cycleRouter.param("id", validateIdParam);
 
 cycleRouter.get("/", validateQuery(pageQuerySchema), cycleController.list);
 cycleRouter.get("/:id", cycleController.get);
+cycleRouter.get("/:id/summary", authorizeRole("lead"), cycleController.summary);
 cycleRouter.post("/", authorizeRole("lead"), validate(cycleSchema), cycleController.create);
 cycleRouter.put("/:id", authorizeRole("lead"), validate(cycleSchema), cycleController.update);
 cycleRouter.delete("/:id", authorizeRole("lead"), cycleController.remove);

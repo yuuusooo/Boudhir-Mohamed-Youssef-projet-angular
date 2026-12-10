@@ -1,5 +1,6 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { pool } from "../config/db";
+import type { Db } from "../config/transaction";
 
 export interface CycleRow extends RowDataPacket {
   id: number;
@@ -51,8 +52,13 @@ export async function create(f: CycleFields): Promise<number> {
   return result.insertId;
 }
 
-export async function update(id: number, f: CycleFields): Promise<void> {
-  await pool.execute(
+export async function lockById(id: number, db: Db): Promise<CycleRow | null> {
+  const [rows] = await db.execute<CycleRow[]>(`SELECT ${COLUMNS} FROM cycles WHERE id = ? FOR UPDATE`, [id]);
+  return rows[0] ?? null;
+}
+
+export async function update(id: number, f: CycleFields, db: Db = pool): Promise<void> {
+  await db.execute(
     "UPDATE cycles SET name = ?, start_date = ?, end_date = ?, capacity_days = ? WHERE id = ?",
     [f.name, f.startDate, f.endDate, f.capacityDays, id],
   );
