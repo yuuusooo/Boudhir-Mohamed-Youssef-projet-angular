@@ -1,6 +1,6 @@
 # context.md — Fair Share (source de vérité)
 
-Dernière mise à jour : 2026-12-08, début de la séance 2. Séances 0 (cadrage) et 1 (socle Express + Docker) terminées. **Rien de ce qui est listé comme « fait » n'a été vérifié par Claude** : Claude ne peut pas toucher au dépôt, à Docker ni au navigateur. Ce qui a été testé est dit explicitement au §11.
+Dernière mise à jour : 2026-12-08, fin de la séance 2. Séances 0 (cadrage), 1 (socle) et 2 (#2 cadrage, #4 `init.sql` + auth) terminées côté code ; PR de #4 à fusionner. **Ce qui est testé et par qui est dit au §11** : Claude ne touche ni au dépôt, ni à Docker, ni au navigateur ; Youssef lance les commandes et colle les sorties.
 
 ## 0. Instructions pour Claude (à lire en premier)
 - Étudiant : Youssef (Boudhir Mohamed Youssef, GitHub `yuuusooo`). Questions courtes et ciblées : répondre de façon efficace. Il corrige Claude quand c'est faux (et a souvent raison). Il préfère un code propre et minimal, sans défensif ni sur-ingénierie. Il doit comprendre et défendre chaque choix à l'oral.
@@ -53,9 +53,10 @@ Dernière mise à jour : 2026-12-08, début de la séance 2. Séances 0 (cadrage
 - D8 Angular : Angular CLI 21.2.24 (Node 24.12.0, npm 11.6.2). Tests : exécuteur par défaut du projet généré.
 - Docker : valeurs par défaut de démonstration dans le compose (`${VAR:-valeur}`) en plus de `cp .env.example .env` (sous Windows : `copy .env.example .env`) dans le README, clairement marquées « démonstration uniquement ». Acceptées par défaut.
 - Choix du socle (séance 1) : Express 5 (erreurs async gérées nativement), sortie CommonJS (`module: nodenext`, pas d'extensions `.js` dans les imports), pas de `dotenv`, pas de `cors`, image `node:24-slim` (pas Alpine : TypeScript 7 a des binaires natifs), port de `db` **non publié** sur l'hôte (MySQL local de Youssef sur 3306).
+- D9 (08/12) bibliothèque JWT : `jsonwebtoken` (+ `@types/jsonwebtoken`), HS256, payload `{ id, role }`, `expiresIn` 1 h via `JWT_EXPIRES_IN` (défaut `1h` dans `env.ts`). `bcryptjs` (coût 10), `zod` 4.
 - Ports : app `http://localhost:4200`, API `http://localhost:5000`, Swagger `http://localhost:5000/api-docs`.
 
-## 6. Base de données (MySQL 8.0.16+ pour les `CHECK`) — DDL **non testé**, `init.sql` **pas encore écrit**
+## 6. Base de données (MySQL 8.0.16+ pour les `CHECK`) — `backend/db/init.sql` écrit (DDL du doc §5) ; **les 4 tables sont créées** (`SHOW TABLES` vu le 08/12) ; contraintes `CHECK` non éprouvées par des requêtes
 - `users` : id PK, name VARCHAR(100), email VARCHAR(255) UNIQUE, password_hash VARCHAR(255), role ENUM('stakeholder','lead'), created_at.
 - `cycles` : id PK, name VARCHAR(100), start_date DATE, end_date DATE, capacity_days DECIMAL(6,1), created_at. CHECK end_date ≥ start_date ; capacity_days > 0.
 - `requests` : id PK, requester_id FK users (RESTRICT), cycle_id FK cycles NULL (RESTRICT), title VARCHAR(150), problem TEXT, goal TEXT, expected_value TEXT NULL, reach INT ≥ 1, impact DECIMAL(3,2) IN (0.25,0.5,1,2,3), desired_deadline DATE NULL, deadline_reason TEXT NULL, effort_days DECIMAL(5,1) NULL > 0, confidence TINYINT NULL IN (50,80,100), score DECIMAL(10,2) NULL, status ENUM('submitted','estimated','accepted','deferred','rejected') DEFAULT 'submitted', created_at, updated_at. CHECK (desired_deadline IS NULL OR deadline_reason IS NOT NULL). Index (status, score), (cycle_id).
@@ -101,6 +102,8 @@ Erreur : `{ "error": { "status", "code", "message", "details" } }`. Listes : `?p
 - Les stakeholders peuvent lire les cycles (liste et détail).
 - **Validation (Zod)** : inscription (nom 2–100, e-mail valide, mot de passe ≥ 8, rôle) ; cycle (nom, dates valides fin ≥ début, capacité > 0) ; demande (titre 3–150, problème et objectif ≥ 10 caractères, portée entier ≥ 1, impact dans l'échelle, justification ≥ 10 caractères obligatoire si échéance) ; estimation (effort > 0, confiance dans l'échelle) ; décision (valeur dans l'enum, raison ≥ 10 caractères, `cycleId` obligatoire si `accepted`).
 
+**Implémenté le 08/12 :** `/auth/register`, `/auth/login`, `/auth/me`. `register` et `login` renvoient `{ token, user }` ; `me` renvoie l'utilisateur seul ; `user` = `{ id, name, email, role, createdAt }`, jamais le hash. Codes d'erreur : `VALIDATION_ERROR` (400), `INVALID_CREDENTIALS` (401, même message e-mail inconnu ou mot de passe faux), `UNAUTHORIZED` (401, jeton absent), `INVALID_TOKEN` (401), `EMAIL_TAKEN` (409), `FORBIDDEN` (403, `authorizeRole`). E-mail normalisé en minuscules ; mot de passe 8 à 72 caractères (limite bcrypt) ; l'unicité repose sur la contrainte `UNIQUE` (erreur `ER_DUP_ENTRY` convertie en 409). `authorizeRole` est écrit mais **jamais exercé** avant une route protégée par rôle (#5).
+
 **Structure backend visée :** `backend/{Dockerfile, package.json, tsconfig.json, db/init.sql, src/{server.ts, app.ts, config/(env,db,swagger), routes/, controllers/, services/(dont score), repositories/, middlewares/(authenticate, authorizeRole, validate, notFound, errorHandler), validators/, errors/AppError}}`.
 
 ## 9. Frontend Angular (non commencé)
@@ -113,46 +116,34 @@ Erreur : `{ "error": { "status", "code", "message", "details" } }`. Listes : `?p
 - Routes : `/` → `/demandes` ; `/connexion`, `/inscription` (visiteur) ; `/demandes` (connecté) ; `/demandes/nouvelle` (stakeholder) ; `/demandes/:id` (connecté) ; `/demandes/:id/modifier` (stakeholder propriétaire) ; `/cycles` (connecté) ; `/cycles/nouveau`, `/cycles/:id/modifier`, `/cycles/:id` (lead) ; `**` introuvable. Les droits côté interface sont un confort ; la sécurité est dans l'API.
 
 ## 10. Docker
-**Existant (séance 1, fourni par Claude, collé par Youssef, rapporté fonctionnel par lui) :**
-- `docker-compose.yml` : `db` (`mysql:8.0`, variables `MYSQL_*` avec défauts de démonstration, volume nommé `db_data`, healthcheck `mysqladmin ping -h 127.0.0.1` via CMD-SHELL, port non publié) et `backend` (build `./backend`, `PORT=5000`, `DB_HOST=db`, `DB_PORT=3306`, `DB_NAME`/`DB_USER`/`DB_PASSWORD`, port `${API_PORT:-5000}:5000`, `depends_on` db sain).
-- `backend/Dockerfile` multi-étapes `node:24-slim` (`npm ci`, `npm run build`, puis `npm ci --omit=dev` et `node dist/server.js`), `backend/.dockerignore` (`node_modules`, `dist`).
-- `.env.example` : `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `API_PORT` (valeurs de démonstration).
-- Les contenus actuels peuvent avoir changé depuis : **demander les fichiers avant tout patch**.
+**Existant (vérifié par sorties collées le 08/12) :**
+- `docker-compose.yml` : `db` (`mysql:8.0`, variables `MYSQL_*` avec défauts de démonstration, volume nommé `db_data`, `./backend/db/init.sql` monté en lecture seule dans `/docker-entrypoint-initdb.d/`, healthcheck, port non publié) et `backend` (build `./backend`, `PORT`, `DB_*`, `JWT_SECRET` et `JWT_EXPIRES_IN` avec défauts de démonstration, port `${API_PORT:-5000}:5000`, `depends_on` db sain). Piège rencontré : un `volumes:` mal indenté ou des lignes `JWT_*` perdues cassent le compose ou le démarrage ; contrôler avec `docker compose config`.
+- `backend/Dockerfile` multi-étapes `node:24-slim`, `backend/.dockerignore`.
+- `.env.example` : `DB_*`, `API_PORT`, `JWT_SECRET`, `JWT_EXPIRES_IN`. Le secret du compose (`dev_fairshare_secret_...`) et celui de `.env.example` (`demo_secret_a_changer...`) **diffèrent** : à aligner, sans effet fonctionnel.
+- Correctif socle (08/12) : MySQL 8.0 utilise `caching_sha2_password` ; sans TLS, `mysql2` refusait la connexion (`PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`, `/api/health` en 500). Solution : `allowPublicKeyRetrieval: true` dans `config/db.ts` (acceptable car `db` n'est pas publié, réseau Docker interne ; à mentionner dans le rapport comme choix de démonstration).
 
-**À faire :** service `frontend` (Nginx, `try_files` vers `index.html`, relais `/api`), `init.sql` monté dans `db`, variables `JWT_SECRET` et `JWT_EXPIRES_IN` dans `.env.example`. Vérifier depuis un clone propre, et la persistance après recréation des conteneurs.
+**À faire :** service `frontend` (Nginx, `try_files` vers `index.html`, relais `/api`). Vérifier depuis un clone propre, et la persistance après recréation des conteneurs. Les valeurs de démonstration (dont `JWT_SECRET`) doivent être remplacées en production.
 
 ## 11. État (2026-12-08)
-**Environnement :** Windows 11 x64, Node 24.12.0, npm 11.6.2, Git 2.51.2, Docker 28.5.1, Compose v2.40.0, Angular CLI 21.2.24, `gh` installé et connecté (scope `project`). Dossier local : `C:\dev\Fair-share`. Versions backend : express 5.3.0, mysql2 3.26.1, tsx 4.23.15, typescript 7.0.2 (+ `@types/node`, `@types/express`).
+**Environnement :** Windows 11 x64, Node 24.12.0, npm 11.6.2, Git 2.51.2, Docker 28.5.1, Compose v2.40.0, Angular CLI 21.2.24, `gh` connecté (scope `project`). Dossier local : `C:\dev\Fair-share`. Backend : express 5.3.0, mysql2 3.26.1, tsx 4.23.15, typescript 7.0.2, bcryptjs, jsonwebtoken, zod (versions exactes dans `package.json`).
 
-**Fait :**
-- Séance 0 : idée, nom, définition rédigée (parties 1 et 2), hypothèses et décisions proposées, ce fichier.
-- Séance 1 (2026-12-07) : dépôt GitHub personnel privé créé et poussé ; structure de dossiers, `.gitignore`, `.gitattributes` (`* text=auto eol=lf`), `README.md` provisoire, `context.md` à la racine. Projet Kanban créé avec colonnes renommées et **14 issues** créées par script `gh` (assignées à Youssef, ajoutées au projet, champ « Target date » et colonne renseignés ; remplace les 29 issues prévues). Branche `feature/socle-backend` : socle Express (voir ci-dessous), Docker (db + backend).
-- Youssef a déclaré le 2026-12-07 au soir que les issues **#1 et #3 sont terminées** (colonne ✅ Terminé). La fusion de la PR n'a pas été confirmée en toutes lettres.
+**Dépôt :** renommé par GitHub en `yuuusooo/Boudhir-Mohamed-Youssef-projet-angular` (le remote pointe vers ce nom). Youssef a répondu « all done » à la question sur l'invitation du professeur, l'approbation du sujet et la politique IA ; l'ordre nom/prénom du dépôt n'est pas rapporté. Date limite 2026-12-12 et une séance par jour : confirmés par Youssef le 08/12.
 
-**Socle backend (fichiers fournis par Claude, contenu actuel à redemander) :**
-- `config/env.ts` : objet `env` (`port` défaut 5000, `db.{host,port,user,password,database}`) ; `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` obligatoires (erreur au démarrage sinon).
-- `config/db.ts` : `pool` mysql2/promise (`connectionLimit` 10).
-- `errors/AppError.ts` : `AppError(status, code, message, details = null)`.
-- `middlewares/notFound.ts` (404 `NOT_FOUND`) et `middlewares/errorHandler.ts` (AppError → format d'erreur du §8 ; JSON invalide `entity.parse.failed` → 400 `INVALID_JSON` ; reste → 500 `INTERNAL_ERROR`).
-- `routes/health.ts` : `GET /api/health` exécute `SELECT 1` puis renvoie `{ "status": "ok" }`. `app.ts` : `express.json()`, routeur monté sur `/api`, `notFound`, `errorHandler`. `server.ts` : `app.listen(env.port)`.
-- Scripts npm : `dev` (`tsx watch src/server.ts`, inutilisable sans variables d'environnement : on passe par Docker), `build` (`tsc`), `start`.
+**Fait et vérifié (sorties vues par Claude) :**
+- #1, #3 : socle Express + Docker, PR #16 fusionnée dans `main` (commit de fusion 5453c00). `docker compose ps` : `db` healthy, `backend` Up ; `GET /api/health` → `{"status":"ok"}` après le correctif `allowPublicKeyRetrieval`.
+- #2 : `docs/fair-share-definition.md` (un fichier, en français, aligné sur ce context.md), PR #15 fusionnée. Les deux anciens fichiers de définition sont abandonnés. Références RICE, Kanban, Shape Up et ADR marquées « à vérifier avant citation » dans le doc.
+- `context (3).md` (copie obsolète) supprimé, commit `chore:`.
+- #4, sur la branche `feature/auth-jwt` : `init.sql` (4 tables créées, `SHOW TABLES` vu), auth JWT (voir §8). Tests `curl` vus : register 201 ×2 (stakeholder, lead), doublon 409, login 200, mauvais mot de passe 401, inscription invalide 400 (détails par champ), `/auth/me` 200, jeton invalide 401, jeton absent 401.
 
-**Testé :** Youssef a lancé `docker compose up --build` et rapporté « tout est bon » le 2026-12-07. Les sorties exactes (`docker compose ps`, réponse de `/api/health`) n'ont **pas** été communiquées à Claude.
+**Non vérifié :** `authorizeRole` ; les `CHECK` du DDL par des insertions invalides ; démarrage depuis un clone propre ; persistance après `down`/`up`. Message du champ `role` encore en anglais (zod) : correction proposée, non appliquée. État de la PR de `feature/auth-jwt` (ouverte, fusionnée ?) non rapporté ; l'issue #4 ne passe en ✅ qu'à la fusion.
 
-**Pas encore fait :**
-- **#2 Cadrage et conception** (en cours séance 2) : placer les deux fichiers de définition dans `docs/`, les aligner sur les décisions (deux rôles sans admin, 14 issues, MySQL 8.0, valeurs validées), les fusionner en un seul fichier. Critère exact de « terminé » à confirmer avec Youssef.
-- **#4** `init.sql` + authentification JWT et rôles ; puis CRUD, estimation/score, décisions/capacité, Swagger, tout Angular, tests, Nginx/frontend Docker, README, capture Swagger, rapport, présentation.
+**Pas encore fait :** CRUD cycles et demandes (#5), estimation/score, décisions/capacité (#6), Swagger (#7), tout Angular (#8 à #11), Nginx/frontend Docker (#12), README avec capture Swagger (#13), rapport et présentation (#14).
 
-**Questions ouvertes (ne pas supposer) :**
-- Dépôt renommé en `nom-prenom-projet-angular` ? Nom GitHub constaté le 2026-12-07 : `Boudhir-Mohamed-Youssef-Fair-Share`. Ordre nom/prénom à valider avec le professeur.
-- Professeur invité comme collaborateur ? Dépôt personnel accepté ? Sujet approuvé ? Politique sur l'assistance IA ?
-- Les deux fichiers de définition sont-ils déjà dans `docs/` ?
-- Date limite 2026-12-12 et une séance par jour : confirmés ?
-- Références RICE, Kanban, Shape Up, ADR : à chercher et vérifier avant citation (demander à Youssef s'il veut que Claude les cherche).
+**Questions ouvertes :** références RICE, Kanban, Shape Up, ADR à chercher et vérifier avant citation dans le README (demander à Youssef s'il veut que Claude les cherche) ; ordre nom/prénom du dépôt à valider avec le professeur.
 
 ## 12. Feuille de route (5 séances, une par jour du 7 au 12)
 1. (07/12, fait) Dépôt, Kanban et issues, `context.md`, socle Express, compose db + backend.
-2. (08/12) Cadrage #2 (définition dans `docs/`), `init.sql` + auth JWT et rôles (#4). Vérif : inscription, connexion, accès par rôle.
+2. (08/12, fait côté code ; PR de #4 à fusionner) Cadrage #2 (définition dans `docs/`), `init.sql` + auth JWT et rôles (#4). Vérif : inscription, connexion, accès par rôle.
 3. (09/12) CRUD cycles et demandes, estimation/score, décisions et capacité, Swagger. Vérif : scénario de capacité dépassée, `/api-docs` affiche les 17 routes.
 4. (10/12) Socle Angular, auth, guards, intercepteurs, écrans des demandes, formulaires, validateurs, pipe, store.
 5. (11/12) Écrans des cycles, tableau de bord, estimation et décision, tests, Docker frontend, clone propre, README avec capture Swagger. (12/12) Rapport PDF, présentation, marge.
@@ -164,9 +155,9 @@ Colonnes : 📌 Backlog, 📝 À faire, 🔄 En cours, 👀 En revue, ✅ Termin
 | # | Titre | Date prévue |
 |---|---|---|
 | 1 | Dépôt, Kanban et structure du projet | 7 déc |
-| 2 | Cadrage et conception : cahier des charges, ERD, spécification API, architecture Angular | 7 déc (reporté au 8) |
-| 3 | Backend : socle Express, configuration, erreurs, route de santé, Docker (db + backend) | 7 déc |
-| 4 | Base de données init.sql et authentification JWT avec rôles | 8 déc |
+| 2 | Cadrage et conception : cahier des charges, ERD, spécification API, architecture Angular | 7 déc (reporté au 8) — ✅ fusionné (PR #15) |
+| 3 | Backend : socle Express, configuration, erreurs, route de santé, Docker (db + backend) | 7 déc — ✅ fusionné (PR #16) |
+| 4 | Base de données init.sql et authentification JWT avec rôles | 8 déc — testé ; PR à fusionner |
 | 5 | Backend : CRUD des cycles et des demandes | 9 déc |
 | 6 | Backend : estimation, score RICE, décisions et règle de capacité | 9 déc |
 | 7 | Backend : documentation Swagger complète | 9 déc |
@@ -184,15 +175,14 @@ Déplacer une issue : En cours quand la branche est ouverte, En revue quand la P
 Youssef a peu d'expérience du domaine (échanges ingénieurs/managers). Le professeur, cadre senior, peut interroger le domaine. Six notions : partie prenante, estimation, capacité, score de priorité (RICE), compromis, décision tracée. Proposition en attente : fiche de synthèse en français et un scénario de démo concret (par exemple : l'équipe commerciale demande un export alors que le cycle est plein). À écrire si Youssef le demande.
 
 ## 15. Fichiers produits
-`fair-share-definition-partie-1.md` (description, problématique, utilisateurs, exigences, cas d'utilisation) et `fair-share-definition-partie-2.md` (ERD en Mermaid, DDL, API, Angular, routes, feuille de route, Kanban). Rédigés avant l'admin abandonné, les 14 issues et les décisions de la séance 1 : **à mettre à jour**. Claude ne les a pas dans une nouvelle séance : Youssef doit les coller.
+`docs/fair-share-definition.md` : définition complète (description, rôles, exigences, hypothèses et décisions, ERD Mermaid, DDL, règles métier, API, Angular, Docker, feuille de route), en français, fusionnée dans `main`. Elle remplace les anciens `partie-1` et `partie-2`. `backend/db/init.sql` : les 4 tables. En cas d'écart entre ce fichier et le doc, ce `context.md` fait foi ; mettre le doc à jour dans un commit `docs:`.
 
 ## 16. Pour démarrer la prochaine séance
-1. Youssef colle ce fichier et la phrase d'objectif de la séance.
-2. Pour **#2** : coller les deux fichiers de définition et préciser ce que « terminé » veut dire.
-3. Pour **#4** : coller le contenu **actuel** de `docker-compose.yml`, `.env.example`, `backend/package.json`, `backend/src/app.ts`, `backend/src/config/env.ts`, `backend/src/config/db.ts`, `backend/src/errors/AppError.ts`, `backend/src/middlewares/errorHandler.ts`, et donner la sortie de `docker compose ps` et de `http://localhost:5000/api/health`.
-4. Confirmer les questions ouvertes du §11 (renommage du dépôt, invitation du professeur, date limite).
-5. Claude pose ses questions, puis attend « go » avant tout code.
-6. À la fin de chaque séance, mettre à jour ce fichier (état, dernier patch appliqué, problèmes connus, prochaine séance) et le commiter (`docs:`).
+1. Youssef colle ce fichier et la phrase d'objectif de la séance (prochain : #5 CRUD cycles et demandes, puis #6).
+2. Dire si la PR de `feature/auth-jwt` est fusionnée. Ensuite : `git checkout main`, `git pull`, nouvelle branche `feature/...`.
+3. Coller le contenu **actuel** des fichiers que le patch modifiera (au minimum `app.ts` et les fichiers d'auth réutilisés), plus la sortie de `docker compose ps` et de `/api/health`.
+4. Claude pose ses questions, puis attend « go » avant tout code.
+5. À la fin de chaque séance, mettre à jour ce fichier et le commiter (`docs:`).
 
 ## 17. Annexe : commandes et procédures (PowerShell, Windows)
 Claude n'a exécuté aucune de ces commandes : Youssef les lance et rapporte les erreurs exactes.
@@ -242,7 +232,7 @@ docker compose down -v         # arrête ET supprime le volume MySQL (nécessair
 - Test de démarrage à froid : cloner le dépôt dans un autre dossier et lancer `docker compose up --build` sans `.env`.
 - Premier démarrage de MySQL : environ 30 secondes avant que le backend démarre.
 - URL : application `http://localhost:4200`, API `http://localhost:5000`, santé `http://localhost:5000/api/health`, Swagger `http://localhost:5000/api-docs`.
-- Risque connu : `npm ci` dans l'image avec TypeScript 7 (binaires natifs) ; si l'échec survient, adapter le Dockerfile.
+- Le build de l'image avec TypeScript 7 a fonctionné (08/12). Sous PowerShell, tester les `POST` avec un fichier JSON et `--data-binary "@fichier.json"` (les guillemets inline sont déformés) ; ne pas commiter ces fichiers.
 
 ### F. Ce qui n'existe pas encore
-`init.sql`, authentification, CRUD, Swagger, tout le frontend Angular et son Dockerfile Nginx, les tests, le README complet, le rapport, la présentation.
+CRUD, Swagger, tout le frontend Angular et son Dockerfile Nginx, les tests, le README complet, le rapport, la présentation.
