@@ -2,9 +2,11 @@ import { AppError } from "../errors/AppError";
 import * as requestRepository from "../repositories/requestRepository";
 import type { RequestFields, RequestRow } from "../repositories/requestRepository";
 import type { RequestInput, RequestListQuery } from "../validators/request";
+import type { EstimateInput } from "../validators/estimate";
 import type { AuthPayload } from "./authService";
+import { computeScore } from "./scoreService";
 
-function toRequest(row: RequestRow) {
+export function toRequest(row: RequestRow) {
   return {
     id: row.id,
     requesterId: row.requester_id,
@@ -79,6 +81,17 @@ export async function create(user: AuthPayload, input: RequestInput) {
 export async function update(id: number, user: AuthPayload, input: RequestInput) {
   await findEditable(id, user);
   await requestRepository.update(id, toFields(input));
+  return get(id, user);
+}
+
+// Une demande acceptée ou rejetée ne se ré-estime pas ; toute autre devient « estimée »
+export async function estimate(id: number, user: AuthPayload, input: EstimateInput) {
+  const row = await findAccessible(id, user);
+  if (row.status === "accepted" || row.status === "rejected") {
+    throw new AppError(409, "INVALID_STATUS", "Une demande acceptée ou rejetée ne peut pas être estimée");
+  }
+  const score = computeScore(row.reach, row.impact, input.confidence, input.effortDays);
+  await requestRepository.saveEstimate(id, input.effortDays, input.confidence, score);
   return get(id, user);
 }
 

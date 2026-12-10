@@ -9,6 +9,10 @@ export async function get(req: Request, res: Response) {
   res.json(await cycleService.get(Number(req.params.id)));
 }
 
+export async function summary(req: Request, res: Response) {
+  res.json(await cycleService.summary(Number(req.params.id)));
+}
+
 export async function create(req: Request, res: Response) {
   res.status(201).json(await cycleService.create(req.body));
 }

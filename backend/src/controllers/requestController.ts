@@ -17,6 +17,10 @@ export async function update(req: Request, res: Response) {
   res.json(await requestService.update(Number(req.params.id), req.user!, req.body));
 }
 
+export async function estimate(req: Request, res: Response) {
+  res.json(await requestService.estimate(Number(req.params.id), req.user!, req.body));
+}
+
 export async function remove(req: Request, res: Response) {
   await requestService.remove(Number(req.params.id), req.user!);
   res.status(204).end();

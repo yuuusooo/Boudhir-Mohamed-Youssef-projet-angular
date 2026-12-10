@@ -1,7 +1,11 @@
+import { withTransaction } from "../config/transaction";
 import { AppError } from "../errors/AppError";
 import * as cycleRepository from "../repositories/cycleRepository";
 import type { CycleFields, CycleRow } from "../repositories/cycleRepository";
+import * as requestRepository from "../repositories/requestRepository";
 import type { PageQuery } from "../validators/common";
+import { fromTenths, tenths, usedTenths } from "./capacityService";
+import { toRequest } from "./requestService";
 
 function toCycle(row: CycleRow) {
   return {
@@ -35,9 +39,32 @@ export async function create(input: CycleFields) {
 }
 
 export async function update(id: number, input: CycleFields) {
-  await get(id);
-  await cycleRepository.update(id, input);
+  await withTransaction(async (conn) => {
+    if (!(await cycleRepository.lockById(id, conn))) throw notFound();
+    // Une capacité ne peut pas passer sous le total déjà accepté dans le cycle
+    const used = usedTenths(await requestRepository.findAccepted(id, conn));
+    if (tenths(input.capacityDays) < used) {
+      throw new AppError(409, "CAPACITY_BELOW_USED", "La capacité ne peut pas être inférieure aux jours déjà acceptés", {
+        used: fromTenths(used),
+        capacity: input.capacityDays,
+      });
+    }
+    await cycleRepository.update(id, input, conn);
+  });
   return get(id);
+}
+
+export async function summary(id: number) {
+  const cycle = await get(id);
+  const [accepted, queue] = await Promise.all([requestRepository.findAccepted(id), requestRepository.findQueue()]);
+  const used = usedTenths(accepted);
+  return {
+    cycle,
+    usedDays: fromTenths(used),
+    remainingDays: fromTenths(tenths(cycle.capacityDays) - used),
+    accepted: accepted.map(toRequest),
+    queue: queue.map(toRequest),
+  };
 }
 
 export async function remove(id: number) {

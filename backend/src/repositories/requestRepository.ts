@@ -1,5 +1,6 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { pool } from "../config/db";
+import type { Db } from "../config/transaction";
 
 export type RequestStatus = "submitted" | "estimated" | "accepted" | "deferred" | "rejected";
 
@@ -105,6 +106,43 @@ export async function update(id: number, f: RequestFields): Promise<void> {
      WHERE id = ?`,
     [f.title, f.problem, f.goal, f.expectedValue, f.reach, f.impact, f.desiredDeadline, f.deadlineReason, id],
   );
+}
+
+export async function saveEstimate(id: number, effortDays: number, confidence: number, score: number): Promise<void> {
+  await pool.execute(
+    `UPDATE requests SET effort_days = ?, confidence = ?, score = ?, status = 'estimated', updated_at = CURRENT_TIMESTAMP
+     WHERE id = ?`,
+    [effortDays, confidence, score, id],
+  );
+}
+
+export async function findByIdForUpdate(id: number, db: Db): Promise<RequestRow | null> {
+  const [rows] = await db.execute<RequestRow[]>(`SELECT ${COLUMNS} FROM requests WHERE id = ? FOR UPDATE`, [id]);
+  return rows[0] ?? null;
+}
+
+export async function findAccepted(cycleId: number, db: Db = pool): Promise<RequestRow[]> {
+  const [rows] = await db.execute<RequestRow[]>(
+    `SELECT ${COLUMNS} FROM requests WHERE cycle_id = ? AND status = 'accepted' ORDER BY score DESC, id`,
+    [cycleId],
+  );
+  return rows;
+}
+
+// File d'attente : demandes estimées ou reportées, de la plus prioritaire à la moins prioritaire
+export async function findQueue(db: Db = pool): Promise<RequestRow[]> {
+  const [rows] = await db.execute<RequestRow[]>(
+    `SELECT ${COLUMNS} FROM requests WHERE status IN ('estimated', 'deferred') ORDER BY score DESC, id`,
+  );
+  return rows;
+}
+
+export async function setStatus(id: number, status: RequestStatus, cycleId: number | null, db: Db): Promise<void> {
+  await db.execute("UPDATE requests SET status = ?, cycle_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", [
+    status,
+    cycleId,
+    id,
+  ]);
 }
 
 export async function remove(id: number): Promise<void> {
