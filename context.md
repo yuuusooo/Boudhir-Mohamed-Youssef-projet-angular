@@ -1,6 +1,6 @@
 # context.md — Fair Share (source de vérité)
 
-Dernière mise à jour : 2026-12-10, après fusion de #7 (Swagger) et mise en place locale de l’authentification Angular (socle + écrans connexion/inscription). #6 et #7 sont fusionnées dans `main`. Le socle Angular (patch a) passe 20/20 tests et `ng build` sur la machine de Youssef. Le parcours d’inscription/connexion a été essayé avec succès par Youssef après le patch b ; les résultats `ng test`/`npm run build` après le patch b, ainsi que son commit/PR/merge, ne sont pas encore rapportés.
+Dernière mise à jour : 2026-12-11, après le push, la PR et la fusion de #9 annoncés par Youssef. #6 et #7 sont fusionnées dans `main`. #9 (« Frontend : écrans des demandes, formulaires, validateurs, pipe, store Signals », carte datée du 10 déc. 2026) est poussé, avec PR fusionnée selon Youssef. Le détail de ce qui a été livré dans #9 (fichiers, tests, build) n’a pas été communiqué à Claude. Le socle Angular (patch a) passe 20/20 tests et `ng build` ; le parcours d’inscription/connexion a été essayé avec succès après le patch b ; le statut Git des patches a/b (issue, PR) n’est pas confirmé.
 
 ## 0. Instructions pour Claude (à lire en premier)
 - Étudiant : Youssef. Questions courtes et ciblées : répondre de façon efficace. Il corrige Claude quand c'est faux (et a souvent raison). Il préfère un code propre et minimal, sans défensif ni sur-ingénierie. Il doit comprendre et défendre chaque choix à l'oral.
@@ -116,7 +116,7 @@ Erreur : `{ "error": { "status", "code", "message", "details" } }`. Listes : `?p
 - Tests exigés : au moins un service et un composant. Les tests réellement présents/validés sont listés au §11.
 - Routes métier prévues : `/` ; `/connexion`, `/inscription` ; `/demandes`, `/demandes/nouvelle`, `/demandes/:id`, `/demandes/:id/modifier` ; `/cycles`, `/cycles/nouveau`, `/cycles/:id/modifier`, `/cycles/:id` ; route `**`. Les droits côté interface sont un confort ; la sécurité reste dans l'API.
 
-### Réalisé localement : authentification Angular (patches a et b)
+### Réalisé : authentification Angular (patches a et b) — statut Git non confirmé
 - Scaffold Angular identifié par Claude comme Angular 21.2, standalone, zoneless, Vitest avec globals ; le projet de base avait 2/2 tests avant les patches. Le build local et les tests rapportés par Youssef sont la référence.
 - Patch (a), `8a-socle-auth.patch` : `AuthService`, deux intercepteurs, trois guards, `proxy.conf.json`, wiring d'initialisation de session, routes placeholders et tests du service/guards/intercepteurs. `app.html` et `app.css` ont été supprimés explicitement avec `git rm` lors de l'application, et `app.html` a été remplacé dans le flux par `<router-outlet />` selon les instructions du patch.
 - Contrat d'auth utilisé : `/api/auth/register`, `/api/auth/login`, `/api/auth/me`. `/auth/me` renvoie l'utilisateur directement (non enveloppé dans `data`) ; les erreurs suivent `{ error: { status, code, message, details } }`.
@@ -128,14 +128,14 @@ Erreur : `{ "error": { "status", "code", "message", "details" } }`. Listes : `?p
 - Le stockage du JWT en `localStorage` comporte un risque XSS à documenter dans le rapport. L'inscription ouverte avec choix du rôle ne vérifie pas l'identité réelle de la personne.
 
 ### Reste frontend
-- Les pages `/demandes` et `/cycles` sont encore des placeholders à ce stade ; pas encore de CRUD Angular complet.
-- À construire : écrans de demandes, formulaires et validateurs métier, pipe personnalisé, store Signals, écrans cycles/tableau de bord, états loading/empty/error, tests requis complémentaires, intégration visuelle de référence Awwwards (aucun site de référence n'a encore été choisi ni approuvé).
+- Écrans des demandes, formulaires, validateurs, pipe, store Signals : livrés dans #9 selon Youssef (détail non communiqué ; ne pas supposer leur contenu). `/cycles` était un placeholder à la dernière information vérifiée.
+- À construire ou vérifier : écrans cycles/tableau de bord, états loading/empty/error, tests requis complémentaires, intégration visuelle de référence Awwwards (aucun site de référence n'a encore été choisi ni approuvé).
 - Ne pas confondre la réussite de l'authentification avec l'achèvement du frontend.
 
 ## 10. Docker (plan)
 Services : `db` (MySQL 8, volume nommé, healthcheck), `backend` (dépend de `db` sain), `frontend` (Nginx, `try_files` vers `index.html`, relais `/api`). Le backend joint MySQL par le nom de service `db`. `.env.example` : hôte et identifiants de la base, `JWT_SECRET`, `JWT_EXPIRES_IN`, ports. Vérifier depuis un clone propre, et la persistance après recréation des conteneurs.
 
-## 11. État (mis à jour le 2026-12-10)
+## 11. État (mis à jour le 2026-12-11)
 
 ### Backend et Swagger — faits et fusionnés
 - Séances 0 à 2 terminées et fusionnées (PR #15, #16, #17, #18, selon l'état communiqué dans la conversation du 2026-12-10).
@@ -144,37 +144,38 @@ Services : `db` (MySQL 8, volume nommé, healthcheck), `backend` (dépend de `db
 - #7 — Swagger : implémentée, testée, poussée et fusionnée dans `main` via PR #21. L'issue #7 a été marquée terminée. Vérification locale de Youssef : 63 OK / 0 FAIL. Swagger UI : `http://localhost:5000/api-docs`, JSON OpenAPI : `/api-docs.json`. La documentation couvre les 17 routes API et la route santé.
 - Historique Git confirmé le 2026-12-10 : `origin/main` a été fetché et montrait `daa2243 Merge pull request #21 from yuuusooo/feature/swagger`. Le `main` local a été fast-forwardé sur ce commit, puis le commit `b0c4ea9 doc: context update` a été cherry-pické depuis la branche `feature/swagger` pour préserver la mise à jour du contexte. À ce moment-là, `main` était propre et en avance d'un commit sur `origin/main`; Youssef a ensuite indiqué que le contexte était prêt pour la suite, mais la sortie de `git push origin main` n'a pas été fournie ici. Vérifier le push avant de considérer le commit de contexte publié.
 
-### Frontend — authentification locale en cours
+### Frontend — authentification Angular et #9
 - Scaffold frontend existant : Angular 21.2 (selon les informations de patch), standalone, zoneless, Vitest avec globals. Ne pas réécrire la version Angular en supposant Angular 17 : le scaffold réel est plus récent que la version indicative du brief ; respecter le `package.json` et la CLI du dépôt.
 - Patch (a) `8a-socle-auth.patch` appliqué localement. Youssef a exécuté `npx ng test --no-watch` : **20 tests réussis sur 20**, 4 fichiers de tests (AuthService 6, App 1, guards 7, intercepteurs 6). `npm run build` : **réussi**, sortie dans `frontend/dist/frontend`. Ces vérifications ont été faites sur la machine de Youssef.
 - Patch (b) `8b-ecrans-auth.patch` : Claude a explicitement omis les tests sandbox à la demande de Youssef. Patch fourni pour les styles globaux initiaux, AppShell, rôles, pages login/register, routes et test de LoginPage. Youssef a indiqué être entré dans l'application après application du patch et a demandé si tout était bon. Cela confirme un essai manuel positif du parcours d'accès, mais **aucune sortie de `ng test` ou `npm run build` après patch (b) n'a encore été communiquée**.
-- Aucun commit, push, PR ou merge des patches frontend (a)/(b) n'est confirmé dans les informations disponibles. Ne pas marquer l'auth Angular comme fusionnée.
+- Le 2026-12-11, Youssef a indiqué avoir poussé, créé la PR et l’avoir acceptée (fusionnée) pour **#9 = écrans des demandes, formulaires, validateurs, pipe, store Signals** (capture de la carte fournie). Non communiqués : numéro de PR, hash du merge, ce qui a été implémenté exactement dans #9, sorties de `ng test`/`npm run build`, et si l’auth (patches a/b) était déjà fusionnée ou incluse dans cette PR (issue d’auth non identifiée). Ne pas décrire le contenu de #9 sans que Youssef le confirme.
 - La vérification du parcours complet avec backend réel dépend de Docker backend actif et du proxy Angular. Le succès manuel rapporté par Youssef indique que l'accès a fonctionné dans son environnement, mais ne constitue pas une validation exhaustive de tous les cas de la checklist.
 
 ### Patches et fichiers temporaires
-- Patches fournis : `8a-socle-auth.patch` et `8b-ecrans-auth.patch`. Après application, commit, push, PR fusionnée et vérification de `main`, les fichiers `.patch` peuvent être supprimés : les changements sont conservés dans l'historique Git. Avant la fusion, les garder comme sauvegarde de travail.
+- Patches fournis : `8a-socle-auth.patch` et `8b-ecrans-auth.patch`. Si la fusion est confirmée (auth et #9) et que `main` a été vérifié après `git pull`, les fichiers `.patch` peuvent être supprimés : les changements sont conservés dans l'historique Git. Tant que ce n'est pas confirmé, les garder comme sauvegarde.
 - Ne pas ajouter les fichiers `.patch` aux commits applicatifs. Continuer à ajouter explicitement les chemins concernés plutôt que `git add -A` si des fichiers sans rapport sont présents.
 
 ### État Git et prochaine action
 - Dernier état connu du dépôt avant la séquence frontend : `main` local synchronisé avec `origin/main`, puis `b0c4ea9` cherry-pické sur `main`; le push de ce commit n'est pas confirmé par une sortie de commande.
-- Les patches frontend ont été appliqués localement après cela, mais la branche courante et `git status` après patch (b) ne sont pas connus. Avant commit : vérifier `git branch --show-current`, `git status -sb`, et confirmer que la branche de fonctionnalité part de `main` à jour.
-- Étapes immédiates : exécuter `npx ng test --no-watch` et `npm run build` après patch (b), corriger toute erreur, tester inscription/connexion/déconnexion/rechargement et rôles, puis communiquer les résultats. Ensuite seulement, commit, push et PR selon le workflow du dépôt.
+- #9 a été poussé et fusionné selon Youssef (2026-12-11). La branche courante et `git status` ne sont pas connus : exécuter `git checkout main && git pull`, puis `git log --oneline -8` pour vérifier les merges (auth et #9) et que `b0c4ea9` (contexte) est dans l’historique publié.
+- Étapes immédiates : Youssef décrit ce que #9 contient (ou colle `git show --stat HEAD` / la liste des fichiers) et lance `npx ng test --no-watch` et `npm run build` sur `main` à jour, puis communique les résultats. Ensuite : écrans des cycles, tableau de bord, estimation et décision (jalon 6), sur une nouvelle branche `feature/...` partie de `main`. Vérifier aussi que la carte #9 est passée en ✅ Terminé dans le Kanban.
 
 ### À ne pas présenter comme confirmés
-- Push du commit `b0c4ea9` vers `origin/main`.
+- Push du commit `b0c4ea9` vers `origin/main` (peut avoir été inclus dans la fusion de #9 : à vérifier avec `git log`).
 - Tests et build après le patch (b).
-- Commit, push, PR ou merge des patches frontend.
+- Contenu exact de #9, numéro de PR, hash de fusion, tests et build associés ; statut Git de l’auth (patches a/b).
+- Que les écrans des demandes, formulaires, validateurs, pipe et store Signals fonctionnent (non vérifié par Claude).
 - CRUD Angular des demandes et cycles, validations métier, pipe, store Signals, tests complets du frontend.
 - Référence Awwwards approuvée ou design final inspiré d'un site primé.
 - Docker/Nginx frontend, démarrage complet depuis un clone propre, README final avec capture, rapport PDF ou présentation.
 
 ## 12. Feuille de route (8 séances)
-**Progression réelle au 2026-12-10 :** séances 0 à 2 terminées ; #5, #6 et #7 terminés et fusionnés ; socle Angular et authentification (patches a/b) appliqués localement, avec 20/20 tests et build réussi pour (a), puis essai manuel de connexion positif après (b). Tests/build après (b), commit/PR/merge frontend et reste des écrans Angular encore à faire. Le plan initial ci-dessous reste une cible, pas un relevé d'avancement.
+**Progression réelle au 2026-12-11 :** séances 0 à 2 terminées ; #5, #6, #7 terminés et fusionnés ; socle Angular + authentification (patches a/b) : 20/20 tests et build pour (a), essai manuel positif après (b), statut Git non confirmé ; #9 (écrans des demandes, formulaires, validateurs, pipe, store Signals) poussé et fusionné selon Youssef, contenu et vérifications non communiqués. Reste : écrans des cycles, tableau de bord, états, tests, Docker frontend. Le plan initial ci-dessous reste une cible, pas un relevé d'avancement.
 1. Dépôt, Kanban et issues, `context.md`, socle Express (config, erreurs, santé, connexion MySQL), compose avec `db` et `backend`. Vérif : `docker compose up --build` démarre, la route de santé répond.
 2. `init.sql`, authentification JWT et rôles, CRUD des cycles. Vérif : inscription, connexion, accès par rôle.
 3. CRUD des demandes, estimation et score, décisions et règle de capacité, Swagger complet. Vérif : scénario de capacité dépassée, `/api-docs` affiche les 17 routes.
-4. Socle Angular, `AuthService`, guards, intercepteurs, connexion et inscription : patches (a)/(b) fournis et appliqués localement ; 20/20 tests et build vérifiés après (a), essai manuel positif après (b). Tests/build post-(b) et PR restent à confirmer.
-5. Écrans des demandes, formulaires, validateurs, pipe, store : à faire.
+4. Socle Angular, `AuthService`, guards, intercepteurs, connexion et inscription : patches (a)/(b) appliqués ; 20/20 tests et build vérifiés après (a), essai manuel positif après (b) ; statut Git à confirmer.
+5. Écrans des demandes, formulaires, validateurs, pipe, store (#9) : poussé et fusionné selon Youssef (2026-12-11) ; contenu et vérifications à communiquer.
 6. Écrans des cycles, tableau de bord, estimation et décision, états vide, chargement et erreur : à faire.
 7. Tests unitaires, frontend Docker avec Nginx, vérification depuis un clone propre, README et capture Swagger.
 8. Rapport PDF, présentation, questions-réponses, marge.
@@ -266,4 +267,4 @@ docker compose down -v         # arrête ET supprime le volume MySQL
 - URL : application `http://localhost:4200`, API `http://localhost:5000`, Swagger `http://localhost:5000/api-docs`.
 
 ### F. État des livrables
-Le socle backend, la base, Docker backend, les CRUD, l'estimation, les décisions et la règle de capacité existent ; Swagger (#7) est documenté et fusionné. Le socle Angular et l'authentification (patches a/b) existent localement ; le patch (a) est vérifié 20/20 + build, et le parcours login a été essayé avec succès après (b), mais tests/build post-(b) et fusion frontend restent à confirmer. Les écrans CRUD demandes/cycles, les composants métier, validateurs, pipe, store Signals, tests complémentaires, Docker/Nginx frontend, clone propre, README final, rapport et présentation restent à faire ou vérifier. Ne pas reprendre les anciennes instructions de « séance 1 » comme si le projet n'avait pas commencé.
+Le socle backend, la base, Docker backend, les CRUD, l'estimation, les décisions et la règle de capacité existent ; Swagger (#7) est documenté et fusionné. Le socle Angular et l'authentification (patches a/b) existent ; le patch (a) est vérifié 20/20 + build, et le parcours login a été essayé avec succès après (b). #9 (écrans des demandes, formulaires, validateurs, pipe, store Signals) est fusionné selon Youssef, sans détail ni résultats de tests communiqués. Les écrans CRUD demandes/cycles, les composants métier, validateurs, pipe, store Signals, tests complémentaires, Docker/Nginx frontend, clone propre, README final, rapport et présentation restent à faire ou vérifier. Ne pas reprendre les anciennes instructions de « séance 1 » comme si le projet n'avait pas commencé.
