@@ -1,0 +1,64 @@
+<a class="back" routerLink="/cycles">← Retour aux cycles</a>
+
+@if (error(); as message) {
+  <p class="banner" role="alert">{{ message }}</p>
+}
+
+@if (summary(); as s) {
+  <div class="page-header">
+    <div>
+      <h1>{{ s.cycle.name }}</h1>
+      <p class="muted dates">
+        Du {{ s.cycle.startDate | date: 'dd/MM/yyyy' }} au {{ s.cycle.endDate | date: 'dd/MM/yyyy' }}
+      </p>
+    </div>
+    <a class="btn btn-secondary" [routerLink]="['/cycles', s.cycle.id, 'modifier']">Modifier</a>
+  </div>
+
+  <section class="sheet" aria-label="Capacité du cycle">
+    <app-capacity-bar [used]="s.usedDays" [capacity]="s.cycle.capacityDays" />
+    <p class="muted remaining">Reste {{ s.remainingDays }} jours-hommes</p>
+  </section>
+
+  <ng-template #table let-requests>
+    <div class="ledger">
+      <table>
+        <thead>
+          <tr>
+            <th>Demande</th>
+            <th>Statut</th>
+            <th class="num">Effort (j-h)</th>
+            <th class="num">Score RICE</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (request of requests; track request.id) {
+            <tr>
+              <td><a [routerLink]="['/demandes', request.id]">{{ request.title }}</a></td>
+              <td><app-status-badge [status]="request.status" /></td>
+              <td class="num">{{ request.effortDays ?? '—' }}</td>
+              <td class="num">{{ request.score ?? '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </ng-template>
+
+  <h2>Demandes acceptées</h2>
+  @if (s.accepted.length > 0) {
+    <ng-container [ngTemplateOutlet]="table" [ngTemplateOutletContext]="{ $implicit: s.accepted }" />
+  } @else {
+    <app-empty-state message="Aucune demande acceptée dans ce cycle." />
+  }
+
+  <h2>File d'attente</h2>
+  <p class="muted">Demandes estimées ou reportées, par score décroissant.</p>
+  @if (s.queue.length > 0) {
+    <ng-container [ngTemplateOutlet]="table" [ngTemplateOutletContext]="{ $implicit: s.queue }" />
+  } @else {
+    <app-empty-state message="Aucune demande en attente." />
+  }
+} @else if (!error()) {
+  <p class="muted">Chargement…</p>
+}
