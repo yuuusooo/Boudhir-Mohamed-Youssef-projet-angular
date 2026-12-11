@@ -59,6 +59,19 @@
       </dl>
     </aside>
   </div>
+
+  @if (canEstimate() || canDecide()) {
+    <div class="workflow">
+      @if (canEstimate()) {
+        <app-estimate-form [request]="item" (estimated)="onEstimated($event)" />
+      }
+      @if (canDecide()) {
+        <app-decision-form [request]="item" (decided)="onDecided()" />
+      }
+    </div>
+  }
+
+  <app-decision-log class="log" [decisions]="decisions()" />
 } @else if (!error()) {
   <p class="muted">Chargement…</p>
 }

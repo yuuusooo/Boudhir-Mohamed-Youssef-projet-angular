@@ -32,3 +32,35 @@ export interface Page<T> {
   limit: number;
   total: number;
 }
+
+export const CONFIDENCES = [50, 80, 100];
+
+export interface EstimateInput {
+  effortDays: number;
+  confidence: number;
+}
+
+export type DecisionValue = 'accepted' | 'deferred' | 'rejected';
+
+export type DecisionInput =
+  | { decision: 'accepted'; reason: string; cycleId: number }
+  | { decision: 'deferred' | 'rejected'; reason: string };
+
+export interface Decision {
+  id: number;
+  requestId: number;
+  decidedBy: number;
+  decidedByName: string;
+  cycleId: number | null;
+  decision: DecisionValue;
+  reason: string;
+  createdAt: string;
+}
+
+/** Détails de l'erreur 409 CAPACITY_EXCEEDED : demandes acceptées dont le report libérerait assez de place. */
+export interface CapacityDetails {
+  used: number;
+  capacity: number;
+  requested: number;
+  suggestions: { id: number; title: string; effortDays: number | null; score: number | null }[];
+}
