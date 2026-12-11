@@ -1,0 +1,54 @@
+<div class="narrow">
+  <h1>{{ id ? 'Modifier le cycle' : 'Nouveau cycle' }}</h1>
+
+  @if (error(); as message) {
+    <p class="banner" role="alert">{{ message }}</p>
+  }
+
+  @if (loading()) {
+    <p class="muted">Chargement…</p>
+  } @else {
+    <form class="sheet" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label for="name">Nom</label>
+        <input id="name" type="text" formControlName="name" />
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <p class="field-error">Nom : 2 à 100 caractères</p>
+        }
+      </div>
+
+      <div class="pair">
+        <div class="field">
+          <label for="startDate">Début</label>
+          <input id="startDate" type="date" formControlName="startDate" />
+          @if (form.controls.startDate.touched && form.controls.startDate.invalid) {
+            <p class="field-error">Date de début obligatoire</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="endDate">Fin</label>
+          <input id="endDate" type="date" formControlName="endDate" />
+          @if (form.controls.endDate.touched && form.controls.endDate.invalid) {
+            <p class="field-error">Date de fin obligatoire</p>
+          } @else if (form.controls.endDate.touched && form.hasError('dateRange')) {
+            <p class="field-error">La fin doit être postérieure ou égale au début</p>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="capacityDays">Capacité (jours-hommes)</label>
+        <input id="capacityDays" type="number" min="0.1" step="0.1" formControlName="capacityDays" />
+        @if (form.controls.capacityDays.touched && form.controls.capacityDays.invalid) {
+          <p class="field-error">Capacité : nombre supérieur à 0</p>
+        }
+      </div>
+
+      <div class="actions">
+        <button class="btn" type="submit" [disabled]="submitting()">Enregistrer</button>
+        <a class="btn btn-secondary" routerLink="/cycles">Annuler</a>
+      </div>
+    </form>
+  }
+</div>

@@ -1,0 +1,17 @@
+.narrow {
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  column-gap: var(--space-4);
+}
+
+.actions {
+  justify-content: flex-end;
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}

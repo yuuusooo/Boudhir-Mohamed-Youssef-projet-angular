@@ -39,8 +39,25 @@ export const routes: Routes = [
         canActivate: [roleGuard('stakeholder')],
         loadComponent: () => import('./features/requests/request-form.page').then((m) => m.RequestFormPage),
       },
-      { path: 'cycles', loadComponent: placeholder, data: { title: 'Cycles' } },
-      { path: 'cycles/nouveau', canActivate: [roleGuard('lead')], loadComponent: placeholder, data: { title: 'Nouveau cycle' } },
+      {
+        path: 'cycles',
+        loadComponent: () => import('./features/cycles/cycle-list.page').then((m) => m.CycleListPage),
+      },
+      {
+        path: 'cycles/nouveau',
+        canActivate: [roleGuard('lead')],
+        loadComponent: () => import('./features/cycles/cycle-form.page').then((m) => m.CycleFormPage),
+      },
+      {
+        path: 'cycles/:id/modifier',
+        canActivate: [roleGuard('lead')],
+        loadComponent: () => import('./features/cycles/cycle-form.page').then((m) => m.CycleFormPage),
+      },
+      {
+        path: 'cycles/:id',
+        canActivate: [roleGuard('lead')],
+        loadComponent: () => import('./features/cycles/cycle-dashboard.page').then((m) => m.CycleDashboardPage),
+      },
     ],
   },
   { path: '**', loadComponent: placeholder, data: { title: 'Page introuvable' } },

@@ -1,0 +1,48 @@
+<div class="page-header">
+  <h1>Cycles</h1>
+  @if (isLead()) {
+    <a class="btn" routerLink="/cycles/nouveau">Nouveau cycle</a>
+  }
+</div>
+
+@if (error(); as message) {
+  <p class="banner" role="alert">{{ message }}</p>
+}
+
+@if (loading()) {
+  <p class="muted">Chargement…</p>
+} @else if (cycles().length > 0) {
+  <div class="ledger">
+    @for (cycle of cycles(); track cycle.id) {
+      <article class="row">
+        <div class="main">
+          <h2>
+            @if (isLead()) {
+              <a [routerLink]="['/cycles', cycle.id]">{{ cycle.name }}</a>
+            } @else {
+              {{ cycle.name }}
+            }
+          </h2>
+          <p class="meta">
+            Du {{ cycle.startDate | date: 'dd/MM/yyyy' }} au {{ cycle.endDate | date: 'dd/MM/yyyy' }}
+          </p>
+        </div>
+
+        @if (isLead()) {
+          <div class="actions">
+            <a class="btn btn-secondary" [routerLink]="['/cycles', cycle.id, 'modifier']">Modifier</a>
+            <button type="button" class="btn btn-danger" (click)="remove(cycle)">Supprimer</button>
+          </div>
+        }
+
+        <p class="capacity">
+          <span>Capacité</span>
+          <strong class="readout">{{ cycle.capacityDays }}</strong>
+          <span>jours-hommes</span>
+        </p>
+      </article>
+    }
+  </div>
+} @else if (!error()) {
+  <app-empty-state message="Aucun cycle pour le moment." />
+}
