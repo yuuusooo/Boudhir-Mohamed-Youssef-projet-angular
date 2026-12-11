@@ -1,6 +1,6 @@
 # context.md — Fair Share (source de vérité)
 
-Dernière mise à jour : 2026-12-11, après le push, la PR et la fusion de #9 annoncés par Youssef. #6 et #7 sont fusionnées dans `main`. #9 (« Frontend : écrans des demandes, formulaires, validateurs, pipe, store Signals », carte datée du 10 déc. 2026) est poussé, avec PR fusionnée selon Youssef. Le détail de ce qui a été livré dans #9 (fichiers, tests, build) n’a pas été communiqué à Claude. Le socle Angular (patch a) passe 20/20 tests et `ng build` ; le parcours d’inscription/connexion a été essayé avec succès après le patch b ; le statut Git des patches a/b (issue, PR) n’est pas confirmé.
+Dernière mise à jour : 2026-12-11, après le push, la PR et la fusion de #9 annoncés par Youssef, puis la correction locale du `docker-compose.yml` (frontend de développement dans Docker). #6 et #7 sont fusionnées dans `main`. #9 (« Frontend : écrans des demandes, formulaires, validateurs, pipe, store Signals », carte datée du 10 déc. 2026) est poussé, avec PR fusionnée selon Youssef. Le détail de ce qui a été livré dans #9 (fichiers, tests, build) n’a pas été communiqué à Claude. Le socle Angular (patch a) passe 20/20 tests et `ng build` ; le parcours d’inscription/connexion a été essayé avec succès après le patch b ; le statut Git des patches a/b (issue, PR) n’est pas confirmé.
 
 ## 0. Instructions pour Claude (à lire en premier)
 - Étudiant : Youssef. Questions courtes et ciblées : répondre de façon efficace. Il corrige Claude quand c'est faux (et a souvent raison). Il préfère un code propre et minimal, sans défensif ni sur-ingénierie. Il doit comprendre et défendre chaque choix à l'oral.
@@ -133,7 +133,8 @@ Erreur : `{ "error": { "status", "code", "message", "details" } }`. Listes : `?p
 - Ne pas confondre la réussite de l'authentification avec l'achèvement du frontend.
 
 ## 10. Docker (plan)
-Services : `db` (MySQL 8, volume nommé, healthcheck), `backend` (dépend de `db` sain), `frontend` (Nginx, `try_files` vers `index.html`, relais `/api`). Le backend joint MySQL par le nom de service `db`. `.env.example` : hôte et identifiants de la base, `JWT_SECRET`, `JWT_EXPIRES_IN`, ports. Vérifier depuis un clone propre, et la persistance après recréation des conteneurs.
+**État réel au 2026-12-11 :** le `docker-compose.yml` local contient `db` (`mysql:8.0`, healthcheck, `init.sql` monté), `backend` (build `./backend`, dépend de `db` sain) et un service `frontend` **de développement** (image `node:20-alpine`, `./frontend` monté sur `/app`, volume anonyme `/app/node_modules`, port 4200, commande `npm install && npm start -- --host 0.0.0.0 --proxy-config proxy.docker.conf.json`). Youssef indique que `docker compose up --build -d` démarre les trois services. Ce frontend n'est **pas** la cible de l'énoncé (Dockerfile multi-étapes Node puis Nginx) : à remplacer au jalon Docker (issue 24).
+Plan cible : `db` (MySQL 8, volume nommé, healthcheck), `backend` (dépend de `db` sain), `frontend` (Nginx, `try_files` vers `index.html`, relais `/api`). Le backend joint MySQL par le nom de service `db`. `.env.example` : hôte et identifiants de la base, `JWT_SECRET`, `JWT_EXPIRES_IN`, ports. Vérifier depuis un clone propre, et la persistance après recréation des conteneurs.
 
 ## 11. État (mis à jour le 2026-12-11)
 
@@ -151,6 +152,12 @@ Services : `db` (MySQL 8, volume nommé, healthcheck), `backend` (dépend de `db
 - Le 2026-12-11, Youssef a indiqué avoir poussé, créé la PR et l’avoir acceptée (fusionnée) pour **#9 = écrans des demandes, formulaires, validateurs, pipe, store Signals** (capture de la carte fournie). Non communiqués : numéro de PR, hash du merge, ce qui a été implémenté exactement dans #9, sorties de `ng test`/`npm run build`, et si l’auth (patches a/b) était déjà fusionnée ou incluse dans cette PR (issue d’auth non identifiée). Ne pas décrire le contenu de #9 sans que Youssef le confirme.
 - La vérification du parcours complet avec backend réel dépend de Docker backend actif et du proxy Angular. Le succès manuel rapporté par Youssef indique que l'accès a fonctionné dans son environnement, mais ne constitue pas une validation exhaustive de tous les cas de la checklist.
 
+### Docker local — frontend de développement (2026-12-11)
+- Cause de l'échec initial : Docker Desktop n'était pas démarré (`dockerDesktopLinuxEngine` introuvable) et le compose contenait des noms d'image erronés (`backend/mysql:8.0`, `frontend/node:20-alpine`). Corrigé par Youssef : `mysql:8.0` et `node:20-alpine`.
+- Fichier ajouté : `proxy.docker.conf.json` dans `frontend/` (emplacement non confirmé) : `/api` → `http://backend:5000`, `secure: false`. `proxy.conf.json` (→ `http://localhost:5000`) reste pour le développement hors Docker.
+- Rapporté par Youssef : `docker compose up --build -d` démarre frontend, backend et db. **Non vérifié** : réponse de l'application sur `http://localhost:4200`, appel `/api` via le proxy depuis le navigateur, sortie de `docker compose ps` et des journaux.
+- Ces changements (`docker-compose.yml`, `proxy.docker.conf.json`) ne sont pas commités à ce stade : branche, commit et PR non confirmés. Pas de `.env.example` ni de `.dockerignore` confirmés pour le frontend.
+
 ### Patches et fichiers temporaires
 - Patches fournis : `8a-socle-auth.patch` et `8b-ecrans-auth.patch`. Si la fusion est confirmée (auth et #9) et que `main` a été vérifié après `git pull`, les fichiers `.patch` peuvent être supprimés : les changements sont conservés dans l'historique Git. Tant que ce n'est pas confirmé, les garder comme sauvegarde.
 - Ne pas ajouter les fichiers `.patch` aux commits applicatifs. Continuer à ajouter explicitement les chemins concernés plutôt que `git add -A` si des fichiers sans rapport sont présents.
@@ -167,7 +174,9 @@ Services : `db` (MySQL 8, volume nommé, healthcheck), `backend` (dépend de `db
 - Que les écrans des demandes, formulaires, validateurs, pipe et store Signals fonctionnent (non vérifié par Claude).
 - CRUD Angular des demandes et cycles, validations métier, pipe, store Signals, tests complets du frontend.
 - Référence Awwwards approuvée ou design final inspiré d'un site primé.
-- Docker/Nginx frontend, démarrage complet depuis un clone propre, README final avec capture, rapport PDF ou présentation.
+- Docker/Nginx frontend (le service actuel est un serveur de développement `ng serve`), démarrage complet depuis un clone propre, README final avec capture, rapport PDF ou présentation.
+- Que le frontend dans Docker fonctionne dans le navigateur (seul le démarrage des conteneurs est rapporté).
+- Commit/PR des modifications `docker-compose.yml` et `proxy.docker.conf.json`.
 
 ## 12. Feuille de route (8 séances)
 **Progression réelle au 2026-12-11 :** séances 0 à 2 terminées ; #5, #6, #7 terminés et fusionnés ; socle Angular + authentification (patches a/b) : 20/20 tests et build pour (a), essai manuel positif après (b), statut Git non confirmé ; #9 (écrans des demandes, formulaires, validateurs, pipe, store Signals) poussé et fusionné selon Youssef, contenu et vérifications non communiqués. Reste : écrans des cycles, tableau de bord, états, tests, Docker frontend. Le plan initial ci-dessous reste une cible, pas un relevé d'avancement.
@@ -177,7 +186,7 @@ Services : `db` (MySQL 8, volume nommé, healthcheck), `backend` (dépend de `db
 4. Socle Angular, `AuthService`, guards, intercepteurs, connexion et inscription : patches (a)/(b) appliqués ; 20/20 tests et build vérifiés après (a), essai manuel positif après (b) ; statut Git à confirmer.
 5. Écrans des demandes, formulaires, validateurs, pipe, store (#9) : poussé et fusionné selon Youssef (2026-12-11) ; contenu et vérifications à communiquer.
 6. Écrans des cycles, tableau de bord, estimation et décision, états vide, chargement et erreur : à faire.
-7. Tests unitaires, frontend Docker avec Nginx, vérification depuis un clone propre, README et capture Swagger.
+7. (Frontend en conteneur de développement déjà démarré localement le 2026-12-11, version Nginx multi-étapes à faire.) Tests unitaires, frontend Docker avec Nginx, vérification depuis un clone propre, README et capture Swagger.
 8. Rapport PDF, présentation, questions-réponses, marge.
 - Git : branches `feature/...`, une PR par branche, commits `feat:`, `fix:`, `docs:`, `test:`, `chore:`.
 
@@ -267,4 +276,4 @@ docker compose down -v         # arrête ET supprime le volume MySQL
 - URL : application `http://localhost:4200`, API `http://localhost:5000`, Swagger `http://localhost:5000/api-docs`.
 
 ### F. État des livrables
-Le socle backend, la base, Docker backend, les CRUD, l'estimation, les décisions et la règle de capacité existent ; Swagger (#7) est documenté et fusionné. Le socle Angular et l'authentification (patches a/b) existent ; le patch (a) est vérifié 20/20 + build, et le parcours login a été essayé avec succès après (b). #9 (écrans des demandes, formulaires, validateurs, pipe, store Signals) est fusionné selon Youssef, sans détail ni résultats de tests communiqués. Les écrans CRUD demandes/cycles, les composants métier, validateurs, pipe, store Signals, tests complémentaires, Docker/Nginx frontend, clone propre, README final, rapport et présentation restent à faire ou vérifier. Ne pas reprendre les anciennes instructions de « séance 1 » comme si le projet n'avait pas commencé.
+Le socle backend, la base, Docker backend, les CRUD, l'estimation, les décisions et la règle de capacité existent ; Swagger (#7) est documenté et fusionné. Le socle Angular et l'authentification (patches a/b) existent ; le patch (a) est vérifié 20/20 + build, et le parcours login a été essayé avec succès après (b). #9 (écrans des demandes, formulaires, validateurs, pipe, store Signals) est fusionné selon Youssef, sans détail ni résultats de tests communiqués. Les écrans CRUD demandes/cycles, les composants métier, validateurs, pipe, store Signals, tests complémentaires, Docker/Nginx frontend, clone propre, README final, rapport et présentation restent à faire ou vérifier. Docker : db, backend et un frontend de développement démarrent localement avec `docker compose up --build -d` (selon Youssef, non commité) ; le frontend Nginx multi-étapes reste à faire. Ne pas reprendre les anciennes instructions de « séance 1 » comme si le projet n'avait pas commencé.
