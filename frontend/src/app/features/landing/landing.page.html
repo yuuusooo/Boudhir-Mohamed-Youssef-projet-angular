@@ -1,0 +1,102 @@
+<header class="nav">
+  <a class="logo" routerLink="/">Fair Share</a>
+  <nav aria-label="Sections de la page">
+    <a href="#probleme">Le problème</a>
+    <a href="#methode">Méthode</a>
+    <a href="#roles">Rôles</a>
+  </nav>
+  <div class="nav-actions">
+    <a class="btn btn-secondary" routerLink="/connexion">Se connecter</a>
+    <a class="btn" routerLink="/inscription">Créer un compte</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="beams" aria-hidden="true">
+      <span></span>
+      <span></span>
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+    <p class="eyebrow">Arbitrage des demandes d'ingénierie</p>
+    <h1>Chaque demande a un coût.<br />Décidez avec la capacité.</h1>
+    <p class="lead">
+      Fair Share aide une équipe d'ingénierie à estimer, prioriser et arbitrer les demandes sous une capacité fixe par cycle, avec un journal des décisions.
+    </p>
+    <div class="cta">
+      <a class="btn" routerLink="/inscription">Créer un compte</a>
+      <a class="btn btn-secondary" routerLink="/connexion">Se connecter</a>
+    </div>
+    <p class="meta">RICE · capacité par cycle · décisions tracées</p>
+  </section>
+
+  <section class="demo" aria-labelledby="demo-title">
+    <h2 id="demo-title">La règle Fair Share</h2>
+    <p class="muted">Une demande ne peut pas être acceptée si elle dépasse la capacité du cycle.</p>
+    <div class="demo-card">
+      <div class="demo-head">
+        <strong>Cycle 4</strong>
+        <span class="muted">Exemple illustratif</span>
+      </div>
+      <app-capacity-bar [used]="18" [capacity]="20" />
+      <div class="demo-request">
+        <div>
+          <strong>Export CSV</strong>
+          <span class="muted">Effort : 5 j · Score RICE : 24</span>
+        </div>
+        <app-status-badge [status]="'estimated'" />
+      </div>
+      <p class="demo-warning" role="status">
+        Capacité dépassée (18 + 5 &gt; 20) : reportez une demande de score inférieur pour libérer de la place.
+      </p>
+    </div>
+  </section>
+
+  <section id="probleme" class="block">
+    <h2>Le problème</h2>
+    <div class="grid">
+      @for (p of problems; track p.title) {
+        <article class="card">
+          <h3>{{ p.title }}</h3>
+          <p class="muted">{{ p.text }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section id="methode" class="block">
+    <h2>Comment ça marche</h2>
+    <ol class="grid">
+      @for (s of steps; track s.title; let i = $index) {
+        <li class="card">
+          <span class="num">{{ i + 1 }}</span>
+          <h3>{{ s.title }}</h3>
+          <p class="muted">{{ s.text }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section id="roles" class="block">
+    <h2>Deux rôles</h2>
+    <div class="grid">
+      <article class="card">
+        <h3>Stakeholder</h3>
+        <p class="muted">Soumet les demandes et renseigne la portée et l'impact. Suit leur avancement et l'historique des décisions.</p>
+      </article>
+      <article class="card">
+        <h3>Lead ingénierie</h3>
+        <p class="muted">Estime l'effort et la confiance, gère les cycles, puis accepte, reporte ou rejette avec une justification.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="final">
+    <h2>Prêt à arbitrer ?</h2>
+    <a class="btn" routerLink="/inscription">Créer un compte</a>
+  </section>
+</main>
+
+<footer class="footer">Projet universitaire , Fair Share</footer>
