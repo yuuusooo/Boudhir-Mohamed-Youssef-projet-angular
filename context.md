@@ -1,6 +1,6 @@
 # context.md — Fair Share (source de vérité)
 
-Dernière mise à jour : 2026-12-11, après la fusion de la PR #25 (écrans des cycles et tableau de bord) dans `main`.
+Dernière mise à jour : 2026-12-11, après la fusion de la PR #27 (frontend Docker avec Nginx) et la clôture de l'issue #12.
 
 ---
 
@@ -19,7 +19,7 @@ Dernière mise à jour : 2026-12-11, après la fusion de la PR #25 (écrans des 
 - Pour modifier un fichier existant, demander son contenu actuel avant de générer le patch. Ne jamais supposer son contenu.
 - Ne jamais inventer une décision d'architecture ou un résultat de test.
 - Ne jamais affirmer qu'une fonctionnalité fonctionne sans vérification. Distinguer les vérifications locales de Youssef des vérifications éventuelles de Claude.
-- Ne pas renvoyer des fichiers entiers lorsqu'un patch ciblé suffit.
+- Ne pas renvoyer des fichiers entiers lorsqu'un patch ciblé suffit, sauf demande explicite.
 - Ne pas utiliser `touch` sous Windows : utiliser `New-Item`.
 - Les patches sont placés dans `C:\dev\patches\`, hors du dépôt.
 - Application habituelle : `git apply --ignore-whitespace`.
@@ -178,13 +178,14 @@ Respecter les versions réellement présentes dans `package.json` et le lockfile
 ### Docker
 - MySQL 8.0.
 - Backend connecté à MySQL via le nom de service `db`.
-- Nginx prévu pour servir Angular et relayer `/api` vers le backend.
-- Ports prévus :
+- Frontend compilé avec Node puis servi par Nginx.
+- Nginx gère le fallback SPA et relaie les requêtes vers le backend.
+- Ports :
   - Application : `http://localhost:4200`
   - API : `http://localhost:5000`
   - Swagger : `http://localhost:5000/api-docs`
 
-Valeurs par défaut de démonstration dans Docker Compose : décision à documenter clairement. Aucun secret réel dans Git.
+Valeurs par défaut de démonstration dans Docker Compose : à documenter clairement. Aucun secret réel dans Git.
 
 Risques à documenter :
 - JWT dans `localStorage` : exposition possible en cas de XSS.
@@ -259,7 +260,7 @@ Le score est stocké et ne change qu'à l'estimation. Il est calculé par une fo
 
 ## 7. Règles métier
 
-Les règles backend d'estimation, de décision et de capacité ont été implémentées dans le jalon backend #6.
+Les règles backend d'estimation, de décision et de capacité ont été implémentées dans le jalon backend correspondant.
 
 Vérifications rapportées par Youssef :
 - Patch estimation : 16 OK / 0 FAIL.
@@ -282,6 +283,7 @@ Accepter exige :
 - Capacité suffisante.
 
 ### Capacité
+
 Capacité utilisée = somme des `effort_days` des demandes acceptées du cycle.
 
 Acceptation permise si :
@@ -341,12 +343,14 @@ Codes généraux :
 | POST | `/requests/:id/decisions` | Lead |
 
 ### Résumé de cycle
+
 `/cycles/:id/summary` fournit :
 - Capacité utilisée et restante.
 - Demandes acceptées.
 - File d'attente des demandes estimées ou reportées, triées par score décroissant.
 
 ### Validation Zod
+
 - Inscription : nom 2–100 caractères, email valide, mot de passe >= 8, rôle valide.
 - Cycle : nom, dates valides, fin >= début, capacité > 0.
 - Demande : titre 3–150 caractères, problème et objectif >= 10 caractères, reach entier >= 1, impact dans l'échelle.
@@ -354,16 +358,19 @@ Codes généraux :
 - Estimation : effort > 0, confidence dans l'échelle.
 - Décision : valeur dans l'enum, raison >= 10 caractères, `cycleId` obligatoire si acceptée.
 
-Swagger :
+### Swagger
+
 - UI : `http://localhost:5000/api-docs`
-- JSON : `/api-docs.json`
+- JSON : `http://localhost:5000/api-docs.json`
 - 17 routes API et route santé documentées.
+- Swagger est intégré au backend et accessible à travers Nginx depuis le frontend Docker.
 
 ---
 
 ## 9. Frontend Angular
 
 ### Architecture
+
 Application standalone.
 
 Structure générale :
@@ -373,7 +380,7 @@ Structure générale :
 - `features/requests`
 - `features/cycles`
 
-Composants métier prévus :
+Composants métier :
 - `StatusBadge`
 - `CapacityBar`
 - `EmptyState`
@@ -404,9 +411,7 @@ Validateurs :
 Pipe personnalisé :
 - `statusLabel`
 
-### Authentification Angular
-
-PR #22 fusionnée dans `main`.
+### Authentification Angular — PR #22 fusionnée
 
 Fonctionnalités :
 - AuthService avec Signals : `token`, `currentUser`, `isLoggedIn`, `role`.
@@ -426,7 +431,7 @@ Tests rapportés après le patch du socle :
 
 Après les écrans de connexion/inscription :
 - Youssef a rapporté un essai manuel positif.
-- Aucun résultat complet de tests/build après cette étape n'a été communiqué.
+- Aucun résultat complet de tests/build après cette étape n'a été communiqué à ce moment-là.
 
 ### Écrans des demandes — PR #23 fusionnée
 
@@ -435,7 +440,7 @@ Contenu rapporté :
 - `RequestCard`
 - `RequestFilterBar`
 - `RequestFormPage` : création et modification
-- `RequestDetailPage` : lecture seule à ce stade
+- `RequestDetailPage`
 - `EmptyState`
 - `StatusBadge`
 - Pipe `statusLabel`
@@ -479,6 +484,23 @@ Youssef a ensuite :
 - Supprimé la branche locale `feature/ecrans-cycles`.
 - Vérifié un état Git propre : `## main...origin/main`.
 
+### Estimation, arbitrage et journal des décisions
+
+Le backend prend en charge l'estimation RICE, les décisions et les contrôles de capacité.
+
+Le frontend doit intégrer ces possibilités dans la page de détail d'une demande :
+- `EstimateForm` pour l'estimation par le Lead.
+- `DecisionForm` pour accepter, reporter ou rejeter avec justification.
+- Gestion de `CAPACITY_EXCEEDED` et affichage des suggestions de demandes à reporter.
+- `DecisionLog` pour consulter l'historique des décisions.
+- Respect des rôles et des transitions métier définies par l'API.
+
+**État de cette intégration frontend à confirmer à partir de la dernière PR et du dépôt. Ne pas la considérer comme terminée uniquement parce que le backend correspondant est terminé.**
+
+Les stakeholders peuvent consulter leurs demandes et leur historique. Seuls les leads peuvent estimer et décider.
+
+Ne pas réimplémenter les règles métier dans Angular : le backend reste la source de vérité.
+
 ### Vérification manuelle du seed
 
 Youssef a exécuté avec succès un script PowerShell qui a créé via l'API :
@@ -510,25 +532,8 @@ Ce seed confirme que les requêtes API ont réussi et que les statuts/scores app
 
 Le script `seed-fair-share.ps1` est un outil de travail, pas une fonctionnalité de l'application. Il ne doit pas être commité sans décision explicite.
 
-### Fonctionnalités frontend encore à réaliser : 10b
-
-**Le jalon frontend #10 n'est pas terminé.**
-
-La PR #25 a livré les écrans de cycles et le tableau de bord, mais la page de détail d'une demande est encore en lecture seule.
-
-À construire dans le patch 10b :
-1. `EstimateForm` : formulaire d'estimation réservé au lead.
-2. `DecisionForm` : acceptation, report et rejet avec justification.
-3. Gestion de `CAPACITY_EXCEEDED` et affichage des suggestions de demandes à reporter.
-4. `DecisionLog` : historique des décisions d'une demande.
-5. Intégration de ces composants dans `RequestDetailPage`.
-6. Respect des rôles et des transitions métier déjà imposés par l'API.
-
-Les stakeholders doivent pouvoir consulter les demandes et leur historique, mais seuls les leads peuvent estimer et décider.
-
-Ne pas réimplémenter les règles métier dans Angular : le backend reste la source de vérité.
-
 ### Design
+
 - Thème sombre actuel.
 - Une refonte visuelle de l'interface a été commise.
 - Aucune référence Awwwards n'a été choisie ou approuvée.
@@ -538,66 +543,93 @@ Ne pas réimplémenter les règles métier dans Angular : le backend reste la so
 
 ## 10. Docker
 
-### État local connu au 2026-12-11
+### Architecture Docker actuelle — PR #27 fusionnée
 
-Le `docker-compose.yml` local comporte :
-- `db` : MySQL 8.0, healthcheck, `init.sql`.
-- `backend` : build `./backend`, dépend de `db` sain.
-- `frontend` : actuellement serveur Angular de développement basé sur `node:20-alpine`, volume du frontend, port 4200, commande `ng serve` avec proxy Docker.
+Le `docker-compose.yml` utilise trois services :
 
-Youssef a rapporté que :
+- `db` : MySQL 8.0, healthcheck et volume nommé `db_data`.
+- `backend` : construit depuis `./backend`, exposé sur le port 5000 et dépend de la disponibilité de MySQL.
+- `frontend` : construit depuis `./frontend`, servi par Nginx sur le port 80 du conteneur, publié sur le port 4200 de l'hôte.
 
-`docker compose up --build -d`
+Le frontend Docker n'utilise plus `ng serve`.
 
-démarre les trois services.
+### Frontend multi-stage
 
-Proxy Docker :
-- `frontend/proxy.docker.conf.json`
-- `/api` vers `http://backend:5000`
+La PR #27 ajoute :
 
-Proxy local :
-- `frontend/proxy.conf.json`
-- `/api` vers `http://localhost:5000`
+- `frontend/Dockerfile` : build Angular avec `node:24-alpine`, puis service des fichiers statiques avec `nginx:alpine`.
+- `frontend/nginx.conf` : configuration Nginx avec fallback SPA (`try_files`) et proxy vers le backend.
+- `frontend/.dockerignore`.
+- Mise à jour de `frontend/package-lock.json` pour permettre à `npm ci` de fonctionner dans l'environnement Docker.
 
-Les deux fichiers ont des objectifs différents.
+Le proxy Nginx relaie :
+- `/api/` vers `http://backend:5000`.
+- `/api-docs` vers `http://backend:5000`.
 
-### Cible encore requise
+Les fichiers `frontend/proxy.conf.json` et `frontend/proxy.docker.conf.json` sont conservés pour les workflows de développement existants.
 
-Le frontend Docker actuel n'est pas conforme à l'énoncé final.
+### Vérifications réalisées par Youssef
 
-Il faut encore :
-- Dockerfile frontend multi-étapes : Node puis Nginx.
-- Nginx avec `try_files` vers `index.html`.
-- Relais `/api` vers le backend.
-- Dockerfile backend.
-- `.dockerignore`.
-- `.env.example`.
-- Vérification du démarrage depuis un clone propre.
-- Vérification de la persistance MySQL après recréation des conteneurs.
-
-Commandes :
-- `docker compose up --build`
+Commandes exécutées :
+- `docker compose build frontend`
+- `docker compose up -d`
 - `docker compose ps`
-- `docker compose logs -f backend`
+- `docker compose logs --tail=100 frontend`
+- Requêtes HTTP avec `curl.exe`.
+
+Résultats observés :
+
+| URL | Résultat |
+|---|---:|
+| `http://localhost:4200/` | 200 |
+| `http://localhost:4200/cycles` | 200 |
+| `http://localhost:4200/api/auth/me` | 401 |
+| `http://localhost:4200/api-docs/` | 200 |
+
+Le 401 sur `/api/auth/me` est attendu sans authentification. Il confirme que la requête atteint l'API à travers le proxy.
+
+Les trois conteneurs étaient démarrés et le frontend Nginx fonctionnait.
+
+### GitHub
+
+- Issue #12 : `Docker : frontend Nginx et vérification depuis un clone propre`.
+- Branche : `chore/docker-frontend-nginx`.
+- Commit : `3774a07 chore: serve Angular frontend with Nginx`.
+- PR #27 : `chore: serve Angular frontend with Nginx`.
+- PR #27 fusionnée dans `main`.
+- Issue #12 confirmée `CLOSED`.
+- Youssef a basculé sur `main`, exécuté `git pull origin main` et vérifié que le working tree était propre.
+- La synchronisation locale a récupéré le commit `4590c9b` sur `main`.
+
+### Limites des vérifications
+
+Les vérifications réalisées démontrent :
+- Le build de l'image frontend.
+- Le démarrage des services Docker.
+- Le service des fichiers Angular par Nginx.
+- Le fallback SPA sur une route Angular.
+- Le relais HTTP vers l'API.
+- L'accès à Swagger à travers Nginx.
+
+Elles ne prouvent pas à elles seules :
+- Un démarrage depuis un clone indépendant et vierge.
+- Une validation exhaustive de la persistance MySQL après recréation des conteneurs.
+
+Ne pas prétendre que ces deux derniers points ont été testés sans preuve spécifique.
+
+### Précautions
+
+- Le volume MySQL `db_data` est conservé.
 - `docker compose down` conserve les données.
-- `docker compose down -v` supprime également le volume MySQL.
-
-Attention : `init.sql` ne s'exécute automatiquement que sur un volume MySQL neuf.
-
-**Non encore confirmés :**
-- Fonctionnement complet du frontend via navigateur avec le proxy Docker.
-- Démarrage depuis un clone propre.
-- Version Nginx multi-étapes.
-- Persistance après recréation.
-- PR fusionnée des modifications Docker locales.
-
-Ne pas confondre le démarrage des conteneurs avec la validation complète de la solution Docker exigée par le professeur.
+- `docker compose down -v` supprime également le volume MySQL : ne pas l'utiliser sans nécessité et sans prévenir Youssef.
+- `init.sql` ne s'exécute automatiquement que lors de l'initialisation d'un volume MySQL vide.
 
 ---
 
 ## 11. État réel du projet au 2026-12-11
 
 ### Backend
+
 - CRUD cycles et demandes : implémenté et fusionné.
 - Estimation RICE : implémentée et fusionnée.
 - Décisions et journal : implémentés et fusionnés côté backend.
@@ -606,45 +638,56 @@ Ne pas confondre le démarrage des conteneurs avec la validation complète de la
 - Vérifications rapportées : 59/59 pour le smoke test final ; 63/63 pour Swagger.
 
 ### Frontend
+
 - Socle Angular et authentification : PR #22 fusionnée.
 - Écrans des demandes : PR #23 fusionnée.
 - Écrans des cycles et tableau de bord : PR #25 fusionnée.
-- Estimation et arbitrage sur la page de détail : **à réaliser (10b)**.
-- Journal des décisions dans l'interface : **à réaliser (10b)**.
+- Intégration frontend de l'estimation, de l'arbitrage et du journal : vérifier l'état exact de la dernière PR et du dépôt.
 - États loading/empty/error : à vérifier et compléter.
 - Tests complémentaires : à vérifier après les derniers changements.
 
 ### Tests frontend
-Avant les écrans des cycles, Youssef avait communiqué :
-- 30 tests réussis.
-- `npm run build` réussi.
 
-Après la fusion de la PR #25, les nouvelles sorties de `npx ng test --no-watch` et `npm run build` ne sont pas encore communiquées.
+Résultats communiqués à différents moments :
+- 20 tests réussis après le socle initial.
+- 30 tests réussis avant les écrans des cycles.
+- `npm run build` réussi avant les derniers changements.
 
-Ne pas affirmer que les 30 tests initiaux couvrent les nouveaux écrans des cycles.
+Après la fusion de la PR #25, les nouvelles sorties de `npx ng test --no-watch` et `npm run build` doivent être confirmées.
+
+Ne pas affirmer que les anciens résultats couvrent les écrans ajoutés ensuite.
+
+### Docker
+
+- Frontend multi-stage Node + Nginx : PR #27 fusionnée.
+- Nginx sert Angular et relaie `/api/` et `/api-docs` vers le backend.
+- Docker Compose utilise les trois services `db`, `backend` et `frontend`.
+- Build Docker et démarrage des conteneurs vérifiés.
+- Routes SPA, proxy API et Swagger vérifiés par requêtes HTTP.
+- Issue #12 clôturée.
 
 ### Git
+
 Dépôt :
 `yuuusooo/Boudhir-Mohamed-Youssef-projet-angular`
 
-Branches et PR confirmées :
-- PR #21 : Swagger, fusionnée.
-- PR #22 : authentification Angular, fusionnée.
-- PR #23 : écrans des demandes, fusionnée.
-- PR #25 : écrans des cycles et tableau de bord, fusionnée.
+PR confirmées fusionnées :
+- PR #21 : Swagger.
+- PR #22 : authentification Angular.
+- PR #23 : écrans des demandes.
+- PR #25 : écrans des cycles et tableau de bord.
+- PR #27 : frontend Docker avec Nginx.
 
-État Git le plus récent communiqué :
+État Git le plus récent communiqué après la PR #27 :
 - Branche : `main`.
-- Commit récupéré : `c368f1f`.
+- Commit récupéré : `4590c9b`.
 - `main` synchronisé avec `origin/main`.
 - Working tree propre.
-- Branche locale `feature/ecrans-cycles` supprimée.
 
-### À ne pas considérer comme terminé
-- 10b.
-- Tests et build après la PR #25.
+### À ne pas considérer comme terminé sans vérification
+
+- Tests et build après les derniers changements frontend.
 - États loading/empty/error complets.
-- Docker frontend Nginx.
 - Vérification depuis un clone propre.
 - README final avec capture Swagger.
 - Rapport PDF.
@@ -656,24 +699,47 @@ Branches et PR confirmées :
 
 La priorité est de terminer le périmètre défini, sans inventer de nouvelles fonctionnalités.
 
-### Prochaine étape : 10b
-Estimation, décision et journal dans la page de détail d'une demande.
+### Prochaine étape : issue #13 — README avec capture Swagger
 
-### Après 10b
+Titre :
+`README avec capture Swagger`
+
+Contenu demandé par l'issue :
+- Prérequis.
+- Commande de démarrage.
+- URLs.
+- Capture de Swagger UI.
+- Sources citées.
+
+Le contenu du README doit être validé par Youssef avant sa rédaction.
+
+Proposition de contenu :
+- Présentation courte de Fair Share.
+- Problématique et objectifs.
+- Fonctionnalités réellement implémentées.
+- Technologies utilisées.
+- Architecture générale.
+- Prérequis Docker.
+- Configuration `.env`.
+- Commandes d'installation, de démarrage et d'arrêt.
+- URLs de l'application, de l'API et de Swagger.
+- Capture réelle de Swagger UI.
+- Commandes de tests disponibles.
+- Sources officielles des technologies et références de la méthode RICE.
+
+Ne pas inventer une capture. Elle doit provenir de la véritable interface Swagger du projet.
+
+### Après le README
+
 - Vérifier les états loading, empty et error.
 - Lancer et corriger les tests frontend.
 - Lancer `npm run build`.
 - Vérifier le workflow complet avec les deux rôles.
 - Vérifier les limites de capacité et les suggestions en cas de dépassement.
+- Vérifier le démarrage depuis un clone propre si le temps le permet.
 
-### Docker
-- Remplacer le frontend `ng serve` par la version Nginx multi-étapes.
-- Vérifier `docker compose up --build`.
-- Tester depuis un clone propre.
-- Vérifier la persistance de MySQL.
+### Livrables finaux
 
-### Documentation et livrables
-- README avec prérequis, commandes, URLs et capture Swagger.
 - Documentation technique.
 - Rapport PDF.
 - Présentation.
@@ -683,9 +749,22 @@ Ne pas ajouter d'autres fonctionnalités tant que ces éléments ne sont pas ter
 
 ---
 
-## 13. Kanban — issues initiales
+## 13. Kanban et issues GitHub
 
-Les 29 issues prévues initialement :
+Attention : les numéros des issues GitHub réelles ne correspondent pas nécessairement aux numéros de la feuille de route initiale ci-dessous.
+
+Les numéros de PR, les numéros d'issues GitHub et les sous-jalons internes comme 10a/10b ne sont pas interchangeables.
+
+### Issues GitHub récentes confirmées
+
+- Issue #12 : Docker frontend Nginx et vérifications — `CLOSED`.
+- Issue #13 : README avec capture Swagger — `OPEN`, prochaine étape.
+
+Vérifier les intitulés et statuts directement sur GitHub avant toute mise à jour supplémentaire.
+
+### Feuille de route initiale
+
+Les 29 sujets prévus initialement :
 
 1. Cahier des charges.
 2. Validation des hypothèses et périmètre.
@@ -717,7 +796,7 @@ Les 29 issues prévues initialement :
 28. Rapport PDF.
 29. Présentation et questions-réponses.
 
-**Attention à la numérotation :** les numéros d'issues GitHub, les numéros de PR et les sous-jalons internes comme 10a/10b ne sont pas interchangeables. Vérifier les intitulés réels dans GitHub Projects avant de modifier leur statut.
+Cette liste est une feuille de route historique, pas une source fiable des numéros d'issues GitHub actuels.
 
 Tableau Kanban prévu :
 - 📌 Backlog
@@ -731,6 +810,7 @@ Tableau Kanban prévu :
 ## 14. Domaine à maîtriser pour la soutenance
 
 Six notions essentielles :
+
 1. Partie prenante.
 2. Estimation.
 3. Capacité.
@@ -767,18 +847,19 @@ Le fichier `context.md` reste la source de vérité opérationnelle du projet.
 
 ---
 
-## 16. Prochaine séance — procédure
+## 16. Procédure pour la prochaine séance
 
 1. Vérifier que Youssef est sur `main` et que `main` est synchronisé avec `origin/main`.
-2. Créer une branche dédiée à 10b.
-3. Demander le contenu actuel des fichiers concernés avant de générer un patch.
-4. Inspecter notamment `RequestDetailPage`, `RequestsService`, les modèles de demande et les routes backend déjà documentées.
-5. Vérifier le contrat exact des endpoints d'estimation, de décision et de journal.
-6. Proposer les changements et expliquer les décisions importantes.
-7. Générer un patch ciblé dans `C:\dev\patches\`.
-8. Attendre que Youssef l'applique et fournisse les sorties réelles.
-9. Vérifier les tests et le build sur sa machine.
-10. Mettre à jour ce contexte après chaque jalon, avec les résultats réellement observés, le commit, la PR et la fusion uniquement lorsqu'ils sont confirmés.
+2. Vérifier le contenu actuel du dépôt et les fichiers existants avant de proposer une modification.
+3. Pour l'issue #13, présenter le contenu prévu du README et attendre l'approbation de Youssef.
+4. Vérifier les commandes Docker, les variables `.env.example` et les URLs réellement disponibles.
+5. Prévoir une capture réelle de Swagger UI.
+6. Rédiger le README uniquement après validation de son contenu.
+7. Vérifier les liens, les commandes et les chemins des images.
+8. Fournir un patch ciblé dans `C:\dev\patches\`.
+9. Attendre que Youssef l'applique et fournisse les sorties réelles.
+10. Vérifier le résultat avec les commandes et les captures communiquées.
+11. Mettre à jour ce contexte après chaque jalon, avec les résultats réellement observés, le commit, la PR et la fusion uniquement lorsqu'ils sont confirmés.
 
 Ne jamais commencer un patch sur un fichier existant sans avoir son contenu actuel.
 
@@ -796,72 +877,3 @@ gh --version
 docker --version
 docker compose version
 npx @angular/cli version
-```
-
-### Vérifier Git
-
-```powershell
-git status -sb
-git branch --show-current
-git log --oneline -8
-```
-
-### Démarrer une nouvelle branche
-
-```powershell
-git checkout main
-git pull --ff-only origin main
-git checkout -b feature/nom-de-la-fonctionnalite
-```
-
-### Appliquer un patch
-
-```powershell
-git apply --check C:\dev\patches\nom.patch
-git apply --ignore-whitespace C:\dev\patches\nom.patch
-git diff
-```
-
-### Commit et PR
-
-```powershell
-git add chemin/explicite
-git diff --cached --stat
-git commit -m "feat: description claire"
-git push -u origin feature/nom-de-la-fonctionnalite
-gh pr create --fill
-```
-
-Après fusion :
-
-```powershell
-git checkout main
-git pull --ff-only origin main
-git branch -d feature/nom-de-la-fonctionnalite
-git status -sb
-```
-
-### Tests frontend
-
-```powershell
-cd frontend
-npx ng test --no-watch
-npm run build
-```
-
-### Docker
-
-```powershell
-docker compose up --build
-docker compose ps
-docker compose logs -f backend
-docker compose down
-```
-
-Pour supprimer également les données MySQL :
-
-```powershell
-docker compose down -v
-```
-
-Ne jamais exécuter `down -v` sans prévenir Youssef que les données persistées seront supprimées.

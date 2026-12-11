@@ -12,6 +12,13 @@ export interface Cycle extends CycleInput {
   createdAt: string;
 }
 
+export interface CycleCapacity {
+  cycleId: number;
+  capacityDays: number;
+  usedDays: number;
+  remainingDays: number;
+}
+
 export interface CycleSummary {
   cycle: Cycle;
   usedDays: number;

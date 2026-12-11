@@ -1,0 +1,211 @@
+.subtitle {
+  margin: var(--space-2) 0 0;
+}
+
+/* Indicateurs clés */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+}
+
+.kpi .label {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.kpi .value {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi .hint {
+  font-size: 0.75rem;
+}
+
+/* Cartes d'analyse */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.card h2 {
+  margin: 0 0 var(--space-4);
+  font-size: 0.9375rem;
+}
+
+.empty {
+  margin: 0 0 var(--space-3);
+}
+
+.note {
+  margin: var(--space-4) 0 0;
+  font-size: 0.8125rem;
+}
+
+/* Capacité du cycle actif */
+.cycle-name {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.cycle-name a,
+.cycle-head a {
+  color: var(--color-text);
+  text-decoration: none;
+  transition: color var(--transition);
+}
+
+.cycle-name a:hover,
+.cycle-head a:hover {
+  color: var(--color-accent);
+}
+
+.dates {
+  margin: var(--space-1) 0 var(--space-4);
+  font-size: 0.8125rem;
+}
+
+.capacity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.figures {
+  display: grid;
+  flex: 1;
+  gap: var(--space-3);
+  min-width: 10rem;
+  margin: 0;
+}
+
+.figures > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.figures dt {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.figures dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.figures .remaining {
+  color: var(--color-accent);
+}
+
+/* Barres horizontales (décisions, scores RICE) */
+.bars {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 8.5rem;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 0.875rem;
+}
+
+.track {
+  display: block;
+  height: 0.5rem;
+  overflow: hidden;
+  background: var(--color-elevated);
+  border-radius: var(--radius-sm);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.figure {
+  text-align: right;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* Comparaison des cycles */
+.cycles {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cycle-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-2);
+  font-weight: 550;
+}
+
+.remaining-note {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.tag {
+  padding: 0 var(--space-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--color-accent);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: var(--radius-sm);
+}
+
+@media (max-width: 64rem) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 52rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 30rem) {
+  .bar-row {
+    grid-template-columns: 4.5rem minmax(0, 1fr) 7rem;
+    gap: var(--space-2);
+  }
+}

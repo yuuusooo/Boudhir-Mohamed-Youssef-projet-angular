@@ -13,6 +13,10 @@ export async function summary(req: Request, res: Response) {
   res.json(await cycleService.summary(Number(req.params.id)));
 }
 
+export async function capacity(req: Request, res: Response) {
+  res.json(await cycleService.capacity(Number(req.params.id)));
+}
+
 export async function create(req: Request, res: Response) {
   res.status(201).json(await cycleService.create(req.body));
 }

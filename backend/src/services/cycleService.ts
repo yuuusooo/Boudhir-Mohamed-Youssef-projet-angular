@@ -67,6 +67,18 @@ export async function summary(id: number) {
   };
 }
 
+// Même calcul que summary (demandes acceptées uniquement), sans le détail des demandes : ouvert aux deux rôles
+export async function capacity(id: number) {
+  const cycle = await get(id);
+  const used = usedTenths(await requestRepository.findAccepted(id));
+  return {
+    cycleId: cycle.id,
+    capacityDays: cycle.capacityDays,
+    usedDays: fromTenths(used),
+    remainingDays: fromTenths(tenths(cycle.capacityDays) - used),
+  };
+}
+
 export async function remove(id: number) {
   let deleted: boolean;
   try {

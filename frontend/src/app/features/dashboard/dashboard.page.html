@@ -1,0 +1,173 @@
+<div class="page-header">
+  <div>
+    <h1>Tableau de bord</h1>
+    <p class="muted subtitle">
+      @if (isLead()) {
+        Statistiques sur l'ensemble des demandes et des cycles.
+      } @else {
+        Statistiques sur vos demandes et le cycle en cours.
+      }
+    </p>
+  </div>
+</div>
+
+@if (error(); as message) {
+  <p class="banner" role="alert">{{ message }}</p>
+  <button type="button" class="btn btn-secondary" (click)="load()">Réessayer</button>
+}
+
+@if (loading()) {
+  <p class="muted">Chargement…</p>
+} @else if (stats(); as s) {
+  <ul class="kpis">
+    <li class="sheet kpi">
+      <span class="label">{{ isLead() ? 'Demandes' : 'Mes demandes' }}</span>
+      <strong class="value readout">{{ s.total }}</strong>
+      <span class="hint muted">au total</span>
+    </li>
+    <li class="sheet kpi">
+      <span class="label">En attente</span>
+      <strong class="value readout">{{ s.pending }}</strong>
+      <span class="hint muted">dont {{ s.counts.submitted }} à estimer</span>
+    </li>
+    <li class="sheet kpi">
+      <span class="label">Taux d'acceptation</span>
+      @if (s.acceptancePercent !== null) {
+        <strong class="value readout">{{ s.acceptancePercent }} %</strong>
+        <span class="hint muted">sur {{ s.decided }} {{ s.decided > 1 ? 'décidées' : 'décidée' }}</span>
+      } @else {
+        <strong class="value muted">—</strong>
+        <span class="hint muted">Aucune décision</span>
+      }
+    </li>
+    <li class="sheet kpi">
+      <span class="label">Score RICE moyen</span>
+      @if (s.averageScore !== null) {
+        <strong class="value readout">{{ s.averageScore }}</strong>
+        <span class="hint muted">sur {{ s.scoredCount }} {{ s.scoredCount > 1 ? 'estimées' : 'estimée' }}</span>
+      } @else {
+        <strong class="value muted">—</strong>
+        <span class="hint muted">Aucune estimation</span>
+      }
+    </li>
+  </ul>
+
+  <div class="grid">
+    <section class="sheet card" aria-labelledby="distribution-title">
+      <h2 id="distribution-title">Répartition par statut</h2>
+      @if (s.total > 0) {
+        <app-donut-chart [slices]="slices()" centerLabel="demandes" />
+      } @else {
+        <p class="muted empty">Aucune demande pour le moment.</p>
+        @if (!isLead()) {
+          <a routerLink="/demandes/nouvelle">Soumettre une demande</a>
+        }
+      }
+    </section>
+
+    <section class="sheet card" aria-labelledby="capacity-title">
+      <h2 id="capacity-title">Capacité du cycle actif</h2>
+      @if (activeCycle(); as cycle) {
+        <p class="cycle-name">
+          @if (isLead()) {
+            <a [routerLink]="['/cycles', cycle.id]">{{ cycle.name }}</a>
+          } @else {
+            {{ cycle.name }}
+          }
+        </p>
+        <p class="muted dates">
+          Du {{ cycle.startDate | date: 'dd/MM/yyyy' }} au {{ cycle.endDate | date: 'dd/MM/yyyy' }}
+        </p>
+        @if (capacity(); as cap) {
+          <div class="capacity">
+            <app-progress-ring [value]="cap.usedDays" [max]="cap.capacityDays" />
+            <dl class="figures">
+              <div>
+                <dt>Capacité</dt>
+                <dd>{{ cap.capacityDays }} j-h</dd>
+              </div>
+              <div>
+                <dt>Utilisée</dt>
+                <dd>{{ cap.usedDays }} j-h</dd>
+              </div>
+              <div>
+                <dt>Restante</dt>
+                <dd class="remaining">{{ cap.remainingDays }} j-h</dd>
+              </div>
+            </dl>
+          </div>
+        }
+      } @else {
+        <p class="muted empty">Aucun cycle actif aujourd'hui.</p>
+      }
+    </section>
+
+    <section class="sheet card" aria-labelledby="decisions-title">
+      <h2 id="decisions-title">Décisions</h2>
+      @if (s.decided > 0) {
+        <ul class="bars decisions">
+          @for (row of s.decisions; track row.status) {
+            <li class="bar-row">
+              <span class="name">{{ row.status | statusLabel }}</span>
+              <span class="track">
+                <span class="fill" [style.width.%]="row.percent" [style.background]="color(row.status)"></span>
+              </span>
+              <span class="figure">{{ row.count }} · {{ row.percent }} %</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted empty">Aucune décision n'a encore été prise.</p>
+      }
+      <p class="muted note">En attente : {{ s.counts.submitted }} à estimer · {{ s.counts.estimated }} à trancher</p>
+    </section>
+
+    <section class="sheet card" aria-labelledby="rice-title">
+      <h2 id="rice-title">Score RICE moyen par statut</h2>
+      @if (s.scoreByStatus.length > 0) {
+        <ul class="bars rice">
+          @for (row of s.scoreByStatus; track row.status) {
+            <li class="bar-row">
+              <span class="name">{{ row.status | statusLabel }}</span>
+              <span class="track">
+                <span class="fill" [style.width.%]="row.widthPercent" [style.background]="color(row.status)"></span>
+              </span>
+              <span class="figure">{{ row.average }} · {{ row.count }} {{ row.count > 1 ? 'demandes' : 'demande' }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted empty">Aucune demande estimée : pas de score à comparer.</p>
+      }
+    </section>
+
+    @if (isLead()) {
+      <section class="sheet card wide" aria-labelledby="cycles-title">
+        <h2 id="cycles-title">Capacité par cycle</h2>
+        @if (s.cycleUsage.length > 0) {
+          <ul class="cycles">
+            @for (usage of s.cycleUsage; track usage.cycle.id) {
+              <li>
+                <div class="cycle-head">
+                  <a [routerLink]="['/cycles', usage.cycle.id]">{{ usage.cycle.name }}</a>
+                  @if (usage.active) {
+                    <span class="tag">Actif</span>
+                  }
+                  <span class="muted remaining-note">Reste {{ usage.capacity.remainingDays }} j-h</span>
+                </div>
+                <app-capacity-bar [used]="usage.capacity.usedDays" [capacity]="usage.capacity.capacityDays" />
+              </li>
+            }
+          </ul>
+          @if (s.hiddenCycles > 0) {
+            <p class="muted note">
+              {{ s.hiddenCycles }} {{ s.hiddenCycles > 1 ? 'cycles plus anciens non affichés' : 'cycle plus ancien non affiché' }}.
+            </p>
+          }
+        } @else {
+          <p class="muted empty">Aucun cycle pour le moment.</p>
+        }
+      </section>
+    }
+  </div>
+}

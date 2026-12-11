@@ -76,6 +76,33 @@ cycleRouter.get("/:id", cycleController.get);
 cycleRouter.get("/:id/summary", authorizeRole("lead"), cycleController.summary);
 /**
  * @openapi
+ * /api/cycles/{id}/capacity:
+ *   get:
+ *     tags: [Cycles]
+ *     summary: Capacité d'un cycle
+ *     description: "Tout utilisateur connecté. Capacité totale, utilisée (demandes acceptées uniquement) et restante, sans le détail des demandes (contrairement à /summary, réservé au lead)."
+ *     parameters:
+ *       - $ref: "#/components/parameters/Id"
+ *     responses:
+ *       200:
+ *         description: "Capacité du cycle, en jours-hommes"
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [cycleId, capacityDays, usedDays, remainingDays]
+ *               properties:
+ *                 cycleId: { type: integer }
+ *                 capacityDays: { type: number }
+ *                 usedDays: { type: number }
+ *                 remainingDays: { type: number }
+ *       400: { $ref: "#/components/responses/BadRequest" }
+ *       401: { $ref: "#/components/responses/Unauthorized" }
+ *       404: { $ref: "#/components/responses/NotFound" }
+ */
+cycleRouter.get("/:id/capacity", cycleController.capacity);
+/**
+ * @openapi
  * /api/cycles:
  *   post:
  *     tags: [Cycles]

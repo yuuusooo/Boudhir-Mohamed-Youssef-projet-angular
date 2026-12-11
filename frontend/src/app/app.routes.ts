@@ -27,6 +27,10 @@ export const routes: Routes = [
     loadComponent: () => import('./core/app-shell').then((m) => m.AppShell),
     children: [
       {
+        path: 'tableau-de-bord',
+        loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
+      },
+      {
         path: 'demandes',
         loadComponent: () => import('./features/requests/request-list.page').then((m) => m.RequestListPage),
       },
