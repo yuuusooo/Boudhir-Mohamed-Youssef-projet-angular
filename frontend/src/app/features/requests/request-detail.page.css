@@ -80,6 +80,19 @@ dd {
   font-variant-numeric: tabular-nums;
 }
 
+.workflow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.log {
+  display: block;
+  margin-top: var(--space-4);
+}
+
 @media (max-width: 48rem) {
   .detail {
     grid-template-columns: minmax(0, 1fr);

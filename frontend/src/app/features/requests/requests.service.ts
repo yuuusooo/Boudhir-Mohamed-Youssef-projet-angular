@@ -3,7 +3,15 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API_URL } from '../../core/api';
-import { FeatureRequest, Page, RequestInput, RequestStatus } from '../../shared/request.model';
+import {
+  Decision,
+  DecisionInput,
+  EstimateInput,
+  FeatureRequest,
+  Page,
+  RequestInput,
+  RequestStatus,
+} from '../../shared/request.model';
 
 const URL = `${API_URL}/requests`;
 
@@ -33,5 +41,17 @@ export class RequestsService {
 
   remove(id: number): Observable<void> {
     return this.http.delete<void>(`${URL}/${id}`);
+  }
+
+  estimate(id: number, input: EstimateInput): Observable<FeatureRequest> {
+    return this.http.patch<FeatureRequest>(`${URL}/${id}/estimate`, input);
+  }
+
+  decisions(id: number): Observable<{ data: Decision[] }> {
+    return this.http.get<{ data: Decision[] }>(`${URL}/${id}/decisions`);
+  }
+
+  decide(id: number, input: DecisionInput): Observable<Decision> {
+    return this.http.post<Decision>(`${URL}/${id}/decisions`, input);
   }
 }
