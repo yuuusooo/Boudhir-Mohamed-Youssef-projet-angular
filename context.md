@@ -1,6 +1,6 @@
 # context.md — Fair Share (source de vérité)
 
-Dernière mise à jour : 2026-12-11, après le push, la PR et la fusion de #9 annoncés par Youssef, puis la correction locale du `docker-compose.yml` (frontend de développement dans Docker). #6 et #7 sont fusionnées dans `main`. #9 (« Frontend : écrans des demandes, formulaires, validateurs, pipe, store Signals », carte datée du 10 déc. 2026) est poussé, avec PR fusionnée selon Youssef. Le détail de ce qui a été livré dans #9 (fichiers, tests, build) n’a pas été communiqué à Claude. Le socle Angular (patch a) passe 20/20 tests et `ng build` ; le parcours d’inscription/connexion a été essayé avec succès après le patch b ; le statut Git des patches a/b (issue, PR) n’est pas confirmé.
+Dernière mise à jour : 2026-12-11, après le patch 10a (écrans des cycles et tableau de bord) rapporté comme réussi par Youssef. #6, #7, l'authentification Angular (PR #22) et les écrans des demandes (#9, PR #23) sont fusionnés dans `main` (historique Git vu par Claude). Sur `main`, avant 10a : 8 fichiers de tests, 30 tests réussis, `npm run build` réussi (sorties communiquées par Youssef). Le patch 10a (écrans des cycles, tableau de bord) est appliqué par Youssef, qui le déclare réussi ; commit, PR et fusion de 10a ne sont pas confirmés. Reste pour l'issue #10 : estimation, décision et journal sur la page de détail d'une demande (patch 10b).
 
 ## 0. Instructions pour Claude (à lire en premier)
 - Étudiant : Youssef. Questions courtes et ciblées : répondre de façon efficace. Il corrige Claude quand c'est faux (et a souvent raison). Il préfère un code propre et minimal, sans défensif ni sur-ingénierie. Il doit comprendre et défendre chaque choix à l'oral.
@@ -128,9 +128,11 @@ Erreur : `{ "error": { "status", "code", "message", "details" } }`. Listes : `?p
 - Le stockage du JWT en `localStorage` comporte un risque XSS à documenter dans le rapport. L'inscription ouverte avec choix du rôle ne vérifie pas l'identité réelle de la personne.
 
 ### Reste frontend
-- Écrans des demandes, formulaires, validateurs, pipe, store Signals : livrés dans #9 selon Youssef (détail non communiqué ; ne pas supposer leur contenu). `/cycles` était un placeholder à la dernière information vérifiée.
-- À construire ou vérifier : écrans cycles/tableau de bord, états loading/empty/error, tests requis complémentaires, intégration visuelle de référence Awwwards (aucun site de référence n'a encore été choisi ni approuvé).
-- Ne pas confondre la réussite de l'authentification avec l'achèvement du frontend.
+- Écrans des demandes (#9, PR #23) : fusionnés. Contenu vu par Claude dans le code collé par Youssef : `RequestListPage`, `RequestCard`, `RequestFilterBar`, `RequestFormPage` (création et modification), `RequestDetailPage` (lecture seule pour l'instant), `EmptyState`, `StatusBadge`, pipe `statusLabel`, `RequestsService`, `RequestsStore` (Signals), `deadlineReasonValidator`, tests de `RequestCard`, `RequestsService` et du validateur. Fonctionnement dans le navigateur non vérifié par Claude.
+- Écrans des cycles (patch 10a) : liste, formulaire, tableau de bord, `CapacityBar`, `dateRangeValidator`, tests associés. Voir §11.
+- À construire : `EstimateForm`, `DecisionForm` (avec affichage des suggestions de report en cas de `CAPACITY_EXCEEDED`) et `DecisionLog` sur la page de détail d'une demande (patch 10b, réservé au lead) ; tests complémentaires ; Docker/Nginx.
+- Design : thème sombre actuel (commit `refonte visuelle de l'interface`). Aucune référence Awwwards choisie ni approuvée ; décision pour #10 : garder le style actuel, polish visuel à part.
+- Ne pas confondre la réussite de l'authentification ou des écrans de demandes avec l'achèvement du frontend.
 
 ## 10. Docker (plan)
 **État réel au 2026-12-11 :** le `docker-compose.yml` local contient `db` (`mysql:8.0`, healthcheck, `init.sql` monté), `backend` (build `./backend`, dépend de `db` sain) et un service `frontend` **de développement** (image `node:20-alpine`, `./frontend` monté sur `/app`, volume anonyme `/app/node_modules`, port 4200, commande `npm install && npm start -- --host 0.0.0.0 --proxy-config proxy.docker.conf.json`). Youssef indique que `docker compose up --build -d` démarre les trois services. Ce frontend n'est **pas** la cible de l'énoncé (Dockerfile multi-étapes Node puis Nginx) : à remplacer au jalon Docker (issue 24).
@@ -152,6 +154,14 @@ Plan cible : `db` (MySQL 8, volume nommé, healthcheck), `backend` (dépend de `
 - Le 2026-12-11, Youssef a indiqué avoir poussé, créé la PR et l’avoir acceptée (fusionnée) pour **#9 = écrans des demandes, formulaires, validateurs, pipe, store Signals** (capture de la carte fournie). Non communiqués : numéro de PR, hash du merge, ce qui a été implémenté exactement dans #9, sorties de `ng test`/`npm run build`, et si l’auth (patches a/b) était déjà fusionnée ou incluse dans cette PR (issue d’auth non identifiée). Ne pas décrire le contenu de #9 sans que Youssef le confirme.
 - La vérification du parcours complet avec backend réel dépend de Docker backend actif et du proxy Angular. Le succès manuel rapporté par Youssef indique que l'accès a fonctionné dans son environnement, mais ne constitue pas une validation exhaustive de tous les cas de la checklist.
 
+### Frontend — issue #10, patch 10a (écrans des cycles)
+- Patch `10a-ecrans-cycles.patch` fourni par Claude (testé par Claude uniquement avec `git apply --check` sur une copie propre de `app.routes.ts` ; aucun `ng test` ni `ng build` exécuté par Claude).
+- Fichiers créés : `shared/cycle.model.ts`, `shared/capacity-bar.ts` (+ spec), `features/cycles/{cycles.service, cycle.validators, cycle-list.page, cycle-form.page, cycle-dashboard.page}` (+ specs du service et du validateur). Fichier modifié : `app.routes.ts` (4 routes cycles à la place des placeholders ; `PlaceholderPage` reste utilisé pour `**`).
+- Décisions : `/cycles` lisible par tous ; `/cycles/nouveau`, `/cycles/:id/modifier` et `/cycles/:id` (tableau de bord) réservés au lead (`/summary` est lead-only côté API) ; liste chargée en une page de 100 cycles, sans pager ; un seul `ng-template` pour les tableaux des demandes acceptées et de la file d'attente ; effort et score affichés `—` quand ils sont nuls.
+- Résultat rapporté par Youssef : succès. Vérification faite par un script PowerShell `seed-fair-share.ps1`, écrit avec ChatGPT, qui crée via l'API backend 5 comptes (1 lead, 4 stakeholders), 3 cycles, 12 demandes, 8 estimations et 8 décisions. Statuts attendus par le script : submitted 2, estimated 2, accepted 4, deferred 2, rejected 2 ; capacité utilisée attendue : cycle 1 12/16, cycle 2 10/18, cycle 3 8/14. Le script alimente l'API ; il ne teste pas les composants Angular.
+- Non communiqués : sorties de `npx ng test --no-watch` et de `npm run build` après 10a (attendu : 30 tests existants + 9 nouveaux), détail des vérifications manuelles dans le navigateur, numéro de PR. Mot de passe du script de seed : jeu de données de test, ne pas le consigner ici. Le script de seed est un fichier de travail : ne pas le commiter sans décision explicite.
+- Branche prévue : `feature/ecrans-cycles`, commit `feat:` puis commit `docs: context update`. Commit/PR/fusion : non confirmés.
+
 ### Docker local — frontend de développement (2026-12-11)
 - Cause de l'échec initial : Docker Desktop n'était pas démarré (`dockerDesktopLinuxEngine` introuvable) et le compose contenait des noms d'image erronés (`backend/mysql:8.0`, `frontend/node:20-alpine`). Corrigé par Youssef : `mysql:8.0` et `node:20-alpine`.
 - Fichier ajouté : `proxy.docker.conf.json` dans `frontend/` (emplacement non confirmé) : `/api` → `http://backend:5000`, `secure: false`. `proxy.conf.json` (→ `http://localhost:5000`) reste pour le développement hors Docker.
@@ -163,29 +173,27 @@ Plan cible : `db` (MySQL 8, volume nommé, healthcheck), `backend` (dépend de `
 - Ne pas ajouter les fichiers `.patch` aux commits applicatifs. Continuer à ajouter explicitement les chemins concernés plutôt que `git add -A` si des fichiers sans rapport sont présents.
 
 ### État Git et prochaine action
-- Dernier état connu du dépôt avant la séquence frontend : `main` local synchronisé avec `origin/main`, puis `b0c4ea9` cherry-pické sur `main`; le push de ce commit n'est pas confirmé par une sortie de commande.
-- #9 a été poussé et fusionné selon Youssef (2026-12-11). La branche courante et `git status` ne sont pas connus : exécuter `git checkout main && git pull`, puis `git log --oneline -8` pour vérifier les merges (auth et #9) et que `b0c4ea9` (contexte) est dans l’historique publié.
-- Étapes immédiates : Youssef décrit ce que #9 contient (ou colle `git show --stat HEAD` / la liste des fichiers) et lance `npx ng test --no-watch` et `npm run build` sur `main` à jour, puis communique les résultats. Ensuite : écrans des cycles, tableau de bord, estimation et décision (jalon 6), sur une nouvelle branche `feature/...` partie de `main`. Vérifier aussi que la carte #9 est passée en ✅ Terminé dans le Kanban.
+- Historique vu le 2026-12-11 (`git log --oneline -8`, `main...origin/main` sans écart) : `1715ba3 docs: context update`, `9967036 Merge pull request #23 from yuuusooo/feature/ecrans-demandes`, `874dd3c style: refonte visuelle de l'interface`, `2b1df85 Merge pull request #22 from yuuusooo/feature/frontend-socle`, `a63565f` (écrans de connexion et inscription), `66aa4d4` (AuthService, guards, intercepteurs), `9844a22` (initialise le frontend Angular 21), `b0c4ea9 doc: context update`. Le commit de contexte `b0c4ea9` est donc publié.
+- Modifications locales non commitées au moment de ce relevé : `docker-compose.yml`, `frontend/proxy.docker.conf.json` (nouveau), `context.md`, `frontend/package-lock.json` (bruit npm du conteneur Docker, à restaurer avec `git restore`, jamais à commiter). Procédure proposée : branche `chore/docker-frontend-dev` et PR ; statut non confirmé.
+- Suite : commit et PR de 10a, puis patch 10b (estimation, décision, journal sur la page de détail d'une demande), puis états loading/empty/error à vérifier, tests complémentaires, Docker/Nginx, README, rapport. Vérifier que la carte #10 passe en 🔄 En cours puis ✅ Terminé dans le Kanban.
 
 ### À ne pas présenter comme confirmés
-- Push du commit `b0c4ea9` vers `origin/main` (peut avoir été inclus dans la fusion de #9 : à vérifier avec `git log`).
-- Tests et build après le patch (b).
-- Contenu exact de #9, numéro de PR, hash de fusion, tests et build associés ; statut Git de l’auth (patches a/b).
-- Que les écrans des demandes, formulaires, validateurs, pipe et store Signals fonctionnent (non vérifié par Claude).
-- CRUD Angular des demandes et cycles, validations métier, pipe, store Signals, tests complets du frontend.
+- Commit, PR et fusion du patch 10a ; sorties de `ng test` et `npm run build` après 10a.
+- Fonctionnement de chaque écran dans le navigateur (le succès de 10a est rapporté par Youssef, sans détail).
+- Estimation, décision et journal côté interface (patch 10b non écrit), états loading/empty/error complets, tests complets du frontend.
 - Référence Awwwards approuvée ou design final inspiré d'un site primé.
 - Docker/Nginx frontend (le service actuel est un serveur de développement `ng serve`), démarrage complet depuis un clone propre, README final avec capture, rapport PDF ou présentation.
 - Que le frontend dans Docker fonctionne dans le navigateur (seul le démarrage des conteneurs est rapporté).
 - Commit/PR des modifications `docker-compose.yml` et `proxy.docker.conf.json`.
 
 ## 12. Feuille de route (8 séances)
-**Progression réelle au 2026-12-11 :** séances 0 à 2 terminées ; #5, #6, #7 terminés et fusionnés ; socle Angular + authentification (patches a/b) : 20/20 tests et build pour (a), essai manuel positif après (b), statut Git non confirmé ; #9 (écrans des demandes, formulaires, validateurs, pipe, store Signals) poussé et fusionné selon Youssef, contenu et vérifications non communiqués. Reste : écrans des cycles, tableau de bord, états, tests, Docker frontend. Le plan initial ci-dessous reste une cible, pas un relevé d'avancement.
+**Progression réelle au 2026-12-11 :** séances 0 à 2 terminées ; #5, #6, #7 fusionnés ; socle Angular et authentification (PR #22) et écrans des demandes (#9, PR #23) fusionnés, `main` à 30 tests réussis et build réussi ; patch 10a (écrans des cycles et tableau de bord) appliqué et déclaré réussi par Youssef, commit/PR à faire. Reste : patch 10b (estimation, décision, journal), états, tests complémentaires, Docker frontend. Le plan initial ci-dessous reste une cible, pas un relevé d'avancement.
 1. Dépôt, Kanban et issues, `context.md`, socle Express (config, erreurs, santé, connexion MySQL), compose avec `db` et `backend`. Vérif : `docker compose up --build` démarre, la route de santé répond.
 2. `init.sql`, authentification JWT et rôles, CRUD des cycles. Vérif : inscription, connexion, accès par rôle.
 3. CRUD des demandes, estimation et score, décisions et règle de capacité, Swagger complet. Vérif : scénario de capacité dépassée, `/api-docs` affiche les 17 routes.
 4. Socle Angular, `AuthService`, guards, intercepteurs, connexion et inscription : patches (a)/(b) appliqués ; 20/20 tests et build vérifiés après (a), essai manuel positif après (b) ; statut Git à confirmer.
-5. Écrans des demandes, formulaires, validateurs, pipe, store (#9) : poussé et fusionné selon Youssef (2026-12-11) ; contenu et vérifications à communiquer.
-6. Écrans des cycles, tableau de bord, estimation et décision, états vide, chargement et erreur : à faire.
+5. Écrans des demandes, formulaires, validateurs, pipe, store (#9) : fusionné (PR #23).
+6. Écrans des cycles et tableau de bord (patch 10a) : appliqué, succès rapporté par Youssef, commit/PR à faire. Estimation, décision et journal (patch 10b), états vide, chargement et erreur : à faire.
 7. (Frontend en conteneur de développement déjà démarré localement le 2026-12-11, version Nginx multi-étapes à faire.) Tests unitaires, frontend Docker avec Nginx, vérification depuis un clone propre, README et capture Swagger.
 8. Rapport PDF, présentation, questions-réponses, marge.
 - Git : branches `feature/...`, une PR par branche, commits `feat:`, `fix:`, `docs:`, `test:`, `chore:`.
