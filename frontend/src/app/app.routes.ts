@@ -5,7 +5,12 @@ import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 const placeholder = () => import('./core/placeholder.page').then((m) => m.PlaceholderPage);
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'demandes' },
+  {
+    path: '',
+    pathMatch: 'full',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/landing/landing.page').then((m) => m.LandingPage),
+  },
   {
     path: 'connexion',
     canActivate: [guestGuard],
